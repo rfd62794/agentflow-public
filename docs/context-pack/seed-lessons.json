@@ -1,0 +1,37 @@
+[
+  {
+    "key": "lesson-groq-user-agent",
+    "layer": "lessons",
+    "scope": "shared",
+    "source": "seed:2026-10-03",
+    "text": "Groq's API rejects requests without a User-Agent header; set one explicitly on every Groq call."
+  },
+  {
+    "key": "lesson-power-zero-ceiling",
+    "layer": "lessons",
+    "scope": "shared",
+    "source": "seed:2026-10-03",
+    "text": "Power mode low or paused zeroes the Devin run ceiling; a held dispatch under low power is the gate working, not a failure."
+  },
+  {
+    "key": "lesson-windows-task-priority",
+    "layer": "lessons",
+    "scope": "shared",
+    "source": "seed:2026-10-03",
+    "text": "Windows scheduled tasks default to BelowNormal priority; a task that looks idle may simply be starved, check priority before judging a hang."
+  },
+  {
+    "key": "lesson-env-var-shadows-secrets",
+    "layer": "lessons",
+    "scope": "shared",
+    "source": "seed:2026-10-03",
+    "text": "A GEMINI_API_KEY environment variable shadowed the secrets file value; environment wins over the file, check both when a key looks wrong."
+  },
+  {
+    "key": "lesson-subagent-evidence",
+    "layer": "lessons",
+    "scope": "shared",
+    "source": "seed:2026-10-03",
+    "text": "Sub-agent reports need quoted command evidence: a verdict without the command tail is not actionable; require the real output lines."
+  }
+]

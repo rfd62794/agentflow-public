@@ -1,0 +1,17 @@
+# Git hook templates must keep LF endings - an sh hook with CRLF fails to run.
+docs/templates/githooks/* text eol=lf
+.githooks/* text eol=lf
+# G0 approver pins (KEYSET.sha256, *.sign.pub) are hashed byte for byte against main's
+# blobs: always LF in the working tree, whatever core.autocrlf says.
+infra/harness/g0/approvers/** text eol=lf
+# Vendored price data (genai-prices) is checked against its pinned sha256 byte for byte:
+# never let autocrlf touch it.
+packages/budget/agentflow_budget/data/** -text
+# Vendored LiteLLM context-window extract: checked against its pinned sha256 byte for byte.
+packages/free/agentflow_free/data/** -text
+# The decisions register is append-only (new sections and rows go at the end). Union
+# merge keeps both sides' new rows instead of stopping a merge from main on a conflict:
+# it was the second most-conflicted file on main (13 merge-from-main commits, Dec 11-13).
+# Only local `git merge` honours it; GitHub's server-side "Update branch" still conflicts,
+# so agents merge main locally.
+docs/decisions/standing-grants-and-decisions-register.md merge=union

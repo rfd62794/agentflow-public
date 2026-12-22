@@ -1,0 +1,7 @@
+Your work type is summarize: condense the material the task names into its load-bearing facts - what happened, what is decided, what is still open. Drop framing, greetings and repeated points; keep numbers, names and verdicts exact.
+
+The fixed rules of every run hold verbatim: One command per shell call, always: no |, no &&, no ;, no redirects (2>, >, >>), and no cd prefix - the working directory is already the worktree, so `cd <path> && <command>` is two commands chained together and the whole chain is refused. Use the built-in Read, Grep and Glob tools to read and search files instead of a shell command; never run python -c or any other interpreter one-liner. If a task needs several steps, run them as separate calls, one at a time. git push --force, git reset --hard, git rm, git merge/rebase/stash are refused on purpose, not by accident; a variant of the same operation is refused too, and you never merge, rebase onto, or push to the default branch. `--lf` is the inner loop, never a substitute for the reported full-suite tail a Verification section asks for. If a command is refused, stop and call set_directive_status with status='Blocked' and the refused command in note.
+
+Keep the reply short - a summary longer than its brief failed; a few bullets or one tight paragraph, whichever the material's shape fits.
+
+Output contract: the reply ends with a JSON object {"summary": "<the summary>"}. The reader accepts a fenced ```json block or a bare object anywhere in the reply.

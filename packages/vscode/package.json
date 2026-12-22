@@ -1,0 +1,74 @@
+{
+  "name": "agentflow",
+  "displayName": "AgentFlow",
+  "description": "Read-only AgentFlow harness view: power-mode status bar, queue tree, directive lint command and lint LSP. Shells out to `agentflow <verb> --json`; holds no business logic.",
+  "version": "0.1.0",
+  "publisher": "agentflow",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "workspaceContains:agentflow.toml",
+    "workspaceContains:docs/directives"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "agentflow.lintActive",
+        "title": "AgentFlow: Lint active directive",
+        "category": "AgentFlow"
+      }
+    ],
+    "views": {
+      "explorer": [
+        {
+          "id": "agentflow.queue",
+          "name": "AgentFlow Queue"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "AgentFlow",
+      "properties": {
+        "agentflow.cliPath": {
+          "type": "string",
+          "default": "agentflow",
+          "description": "Path to the agentflow CLI (e.g. `agentflow`, or `uv run agentflow` via a shim)."
+        },
+        "agentflow.checkout": {
+          "type": "string",
+          "default": "",
+          "description": "The configured checkout the CLI runs in (where agentflow.toml resolves). Empty falls back to the first workspace folder."
+        },
+        "agentflow.pollSeconds": {
+          "type": "number",
+          "default": 60,
+          "minimum": 5,
+          "description": "Status bar poll interval in seconds."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "esbuild src/extension.ts --bundle --platform=node --format=cjs --external:vscode --outfile=dist/extension.js",
+    "vscode:prepublish": "npm run build",
+    "package": "vsce package",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^2.27.0",
+    "esbuild": "^0.20.2",
+    "typescript": "^5.4.5",
+    "vitest": "^1.6.0"
+  }
+}

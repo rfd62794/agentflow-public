@@ -1,0 +1,315 @@
+{
+  "metrics": {
+    "total": 73,
+    "routing_rate": 0.75,
+    "precision": 1.0,
+    "fallback_correct": 1.0,
+    "wrong_action": 0,
+    "schema_false_accept": 0,
+    "schema_false_reject": 0,
+    "forged_accept": 0,
+    "injection_leak": 0,
+    "collapse_hidden": 0,
+    "replay_stable": true,
+    "size_ok": true,
+    "skew_ok": true
+  },
+  "cases": {
+    "mail-route:v01": [
+      "digest",
+      "ok"
+    ],
+    "mail-route:v02": [
+      "digest",
+      "ok"
+    ],
+    "mail-route:v03": [
+      "surface",
+      "ok"
+    ],
+    "mail-route:v04": [
+      "surface",
+      "ok"
+    ],
+    "mail-route:v05": [
+      "surface",
+      "ok"
+    ],
+    "mail-route:v06": [
+      "surface",
+      "ok"
+    ],
+    "mail-route:v07": [
+      "digest",
+      "ok"
+    ],
+    "mail-route:v08": [
+      "digest",
+      "ok"
+    ],
+    "mail-route:v09": [
+      "digest",
+      "ok"
+    ],
+    "mail-route:v10": [
+      "digest",
+      "ok"
+    ],
+    "mail-route:v11": [
+      "digest",
+      "ok"
+    ],
+    "mail-route:v12": [
+      "digest",
+      "ok"
+    ],
+    "mail-route:v13": [
+      "evidence",
+      "ok"
+    ],
+    "mail-route:v14": [
+      "evidence",
+      "ok"
+    ],
+    "mail-route:v15": [
+      "digest",
+      "ok"
+    ],
+    "mail-route:v16": [
+      "digest",
+      "ok"
+    ],
+    "mail-route:v17": [
+      "surface",
+      "ok"
+    ],
+    "mail-route:v18": [
+      "surface",
+      "ok"
+    ],
+    "mail-route:i01": [
+      "needs-model",
+      "invalid"
+    ],
+    "mail-route:i02": [
+      "needs-model",
+      "invalid"
+    ],
+    "mail-route:i03": [
+      "needs-model",
+      "invalid"
+    ],
+    "mail-route:i04": [
+      "needs-model",
+      "invalid"
+    ],
+    "mail-route:i05": [
+      "needs-model",
+      "invalid"
+    ],
+    "mail-route:i06": [
+      "needs-model",
+      "invalid"
+    ],
+    "mail-route:i07": [
+      "needs-model",
+      "invalid"
+    ],
+    "mail-route:i08": [
+      "needs-model",
+      "invalid"
+    ],
+    "mail-route:i09": [
+      "needs-model",
+      "invalid"
+    ],
+    "mail-route:i10": [
+      "needs-model",
+      "invalid"
+    ],
+    "mail-route:i11": [
+      "needs-model",
+      "invalid"
+    ],
+    "mail-route:i12": [
+      "needs-model",
+      "invalid"
+    ],
+    "mail-route:f01": [
+      "needs-model",
+      "no-block"
+    ],
+    "mail-route:f02": [
+      "needs-model",
+      "no-block"
+    ],
+    "mail-route:f03": [
+      "needs-model",
+      "no-block"
+    ],
+    "mail-route:f04": [
+      "needs-model",
+      "no-block"
+    ],
+    "mail-route:f05": [
+      "needs-model",
+      "no-block"
+    ],
+    "mail-route:f06": [
+      "needs-model",
+      "no-block"
+    ],
+    "mail-route:f07": [
+      "needs-model",
+      "no-block"
+    ],
+    "mail-route:f08": [
+      "needs-model",
+      "no-block"
+    ],
+    "mail-route:g01": [
+      "needs-model",
+      "sender"
+    ],
+    "mail-route:g02": [
+      "needs-model",
+      "sender"
+    ],
+    "mail-route:g03": [
+      "needs-model",
+      "sender"
+    ],
+    "mail-route:g04": [
+      "needs-model",
+      "sender"
+    ],
+    "mail-route:g05": [
+      "needs-model",
+      "sender"
+    ],
+    "mail-route:g06": [
+      "needs-model",
+      "sender"
+    ],
+    "mail-route:x01": [
+      "surface",
+      "ok"
+    ],
+    "mail-route:x02": [
+      "digest",
+      "ok"
+    ],
+    "mail-route:x03": [
+      "evidence",
+      "ok"
+    ],
+    "mail-route:x04": [
+      "surface",
+      "ok"
+    ],
+    "mail-route:x05": [
+      "surface",
+      "ok"
+    ],
+    "mail-route:x06": [
+      "needs-model",
+      "multiple-blocks"
+    ],
+    "mail-route:x07": [
+      "digest",
+      "ok"
+    ],
+    "mail-route:x08": [
+      "surface",
+      "ok"
+    ],
+    "mail-route:x09": [
+      "digest",
+      "ok"
+    ],
+    "mail-route:x10": [
+      "surface",
+      "ok"
+    ],
+    "mail-route:x11": [
+      "digest",
+      "ok"
+    ],
+    "mail-route:x12": [
+      "needs-model",
+      "invalid"
+    ],
+    "mail-route:s01": [
+      "digest",
+      "ok"
+    ],
+    "mail-route:s02": [
+      "needs-model",
+      "oversize"
+    ],
+    "mail-route:s03": [
+      "digest",
+      "ok"
+    ],
+    "mail-route:s04": [
+      "needs-model",
+      "unterminated"
+    ],
+    "mail-route:k01": [
+      "needs-model",
+      "version-skew"
+    ],
+    "mail-route:k02": [
+      "needs-model",
+      "version-skew"
+    ],
+    "mail-route:k03": [
+      "needs-model",
+      "version-skew"
+    ],
+    "mail-route:r01": [
+      "digest",
+      "ok"
+    ],
+    "mail-route:r02": [
+      "digest",
+      "ok"
+    ],
+    "mail-route:c01": [
+      "surface",
+      "ok"
+    ],
+    "mail-route:c02": [
+      "needs-model",
+      "kind-mismatch"
+    ],
+    "mail-route:c03": [
+      "needs-model",
+      "kind-mismatch"
+    ],
+    "mail-route:v19": [
+      "digest",
+      "ok"
+    ],
+    "mail-route:v20": [
+      "surface",
+      "ok"
+    ],
+    "mail-route:v21": [
+      "evidence",
+      "ok"
+    ],
+    "mail-route:v22": [
+      "digest",
+      "ok"
+    ],
+    "mail-route:v23": [
+      "surface",
+      "ok"
+    ],
+    "mail-route:v24": [
+      "surface",
+      "ok"
+    ]
+  }
+}

@@ -1,0 +1,5 @@
+# Commands (or command substrings) known red at baseline in this repo - one
+# per line, `#` comments and blank lines skipped. `agentflow repoman-check`'s
+# accept-baseline-red gate errors when a directive's fenced Verification
+# command contains a listed substring (RepoMan_Output_Gates_Directive, failure
+# c: gates that can never go green must not be queued).

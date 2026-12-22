@@ -1,0 +1,9 @@
+kind: agent
+name: queue_snapshot
+description: "Counts docs/directives by queue status; a script, zero model spend (the spec's snapshot type)."
+prompt: queue_snapshot-identity
+model: deterministic
+command: "uv run --no-project python packages/agents/agentflow_agents/queue_snapshot.py"
+output: markdown_note
+runs_on: [agentflow]
+loop: {max_minutes: 1}

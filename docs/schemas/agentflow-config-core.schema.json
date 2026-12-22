@@ -1,0 +1,466 @@
+{
+  "$defs": {
+    "AccountsSection": {
+      "description": "[accounts]: the claude and devin account sections.",
+      "properties": {
+        "claude": {
+          "$ref": "#/$defs/ClaudeAccountSection"
+        },
+        "devin": {
+          "$ref": "#/$defs/DevinAccountSection"
+        }
+      },
+      "required": [
+        "claude",
+        "devin"
+      ],
+      "title": "AccountsSection",
+      "type": "object"
+    },
+    "ApproversSection": {
+      "description": "[approvers]: the human approver names under humans.",
+      "properties": {
+        "humans": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Humans",
+          "type": "array"
+        }
+      },
+      "required": [
+        "humans"
+      ],
+      "title": "ApproversSection",
+      "type": "object"
+    },
+    "ClaudeAccountSection": {
+      "description": "[accounts.claude]: auth_method and org_id, plus api_key_env (default empty).",
+      "properties": {
+        "api_key_env": {
+          "default": "",
+          "title": "Api Key Env",
+          "type": "string"
+        },
+        "auth_method": {
+          "title": "Auth Method",
+          "type": "string"
+        },
+        "org_id": {
+          "title": "Org Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "auth_method",
+        "org_id"
+      ],
+      "title": "ClaudeAccountSection",
+      "type": "object"
+    },
+    "CliSection": {
+      "description": "[cli]: the claude and devin CLI command names.",
+      "properties": {
+        "claude": {
+          "default": "claude",
+          "title": "Claude",
+          "type": "string"
+        },
+        "devin": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Devin"
+        }
+      },
+      "title": "CliSection",
+      "type": "object"
+    },
+    "ContextSection": {
+      "description": "[context]: the Context_Budget_Directive policy (config.Context). Registered\nhere so a wrong type is a ConfigError naming the field; extra keys stay\ntolerated - _validate_strict owns the typo-naming layer.",
+      "properties": {
+        "beat_max": {
+          "default": 12000,
+          "title": "Beat Max",
+          "type": "integer"
+        },
+        "nudge": {
+          "default": true,
+          "title": "Nudge",
+          "type": "boolean"
+        },
+        "session_hard": {
+          "default": 180000,
+          "title": "Session Hard",
+          "type": "integer"
+        },
+        "session_soft": {
+          "default": 120000,
+          "title": "Session Soft",
+          "type": "integer"
+        },
+        "smart_size": {
+          "default": false,
+          "title": "Smart Size",
+          "type": "boolean"
+        },
+        "subagent_max": {
+          "default": 60000,
+          "title": "Subagent Max",
+          "type": "integer"
+        }
+      },
+      "title": "ContextSection",
+      "type": "object"
+    },
+    "DevinAccountSection": {
+      "description": "[accounts.devin]: the Devin team_id.",
+      "properties": {
+        "team_id": {
+          "title": "Team Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "team_id"
+      ],
+      "title": "DevinAccountSection",
+      "type": "object"
+    },
+    "FeaturesSection": {
+      "description": "[features]: feature flags; only memory_triage is modeled here.",
+      "properties": {
+        "memory_triage": {
+          "default": false,
+          "title": "Memory Triage",
+          "type": "boolean"
+        }
+      },
+      "title": "FeaturesSection",
+      "type": "object"
+    },
+    "InstallSection": {
+      "description": "[install]: install name, workspace and state_dir, plus optional backlog_policy,\nbrief_file and secrets_file. Other keys are tolerated.",
+      "properties": {
+        "backlog_policy": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Backlog Policy"
+        },
+        "brief_file": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Brief File"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "secrets_file": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Secrets File"
+        },
+        "state_dir": {
+          "title": "State Dir",
+          "type": "string"
+        },
+        "workspace": {
+          "title": "Workspace",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "workspace",
+        "state_dir"
+      ],
+      "title": "InstallSection",
+      "type": "object"
+    },
+    "LimitsSection": {
+      "description": "[limits]: agent concurrency, daily wake and minute budgets, RAM and CPU thresholds,\nand cost-estimate sampling settings, each with a default.",
+      "properties": {
+        "agent_cpu_pct": {
+          "default": 25,
+          "title": "Agent Cpu Pct",
+          "type": "number"
+        },
+        "agent_ram_gb": {
+          "default": 1.5,
+          "title": "Agent Ram Gb",
+          "type": "number"
+        },
+        "budget_reserve_minutes": {
+          "default": 60,
+          "title": "Budget Reserve Minutes",
+          "type": "integer"
+        },
+        "cpu_sample_seconds": {
+          "default": 60,
+          "title": "Cpu Sample Seconds",
+          "type": "integer"
+        },
+        "max_concurrent_agents": {
+          "default": 1,
+          "title": "Max Concurrent Agents",
+          "type": "integer"
+        },
+        "max_cpu_pct": {
+          "default": 0,
+          "title": "Max Cpu Pct",
+          "type": "number"
+        },
+        "max_wake_minutes_per_day": {
+          "default": 480,
+          "title": "Max Wake Minutes Per Day",
+          "type": "integer"
+        },
+        "max_wakes_per_day": {
+          "default": 12,
+          "title": "Max Wakes Per Day",
+          "type": "integer"
+        },
+        "min_free_ram_gb": {
+          "default": 4.0,
+          "title": "Min Free Ram Gb",
+          "type": "number"
+        },
+        "sample_interval_s": {
+          "default": 15,
+          "title": "Sample Interval S",
+          "type": "number"
+        },
+        "skip_on_battery": {
+          "default": false,
+          "title": "Skip On Battery",
+          "type": "boolean"
+        },
+        "solo_hours": {
+          "default": "",
+          "title": "Solo Hours",
+          "type": "string"
+        },
+        "typical_cost_min_samples": {
+          "default": 5,
+          "title": "Typical Cost Min Samples",
+          "type": "integer"
+        },
+        "typical_cost_runs": {
+          "default": 20,
+          "title": "Typical Cost Runs",
+          "type": "integer"
+        },
+        "wake_burst_minutes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Wake Burst Minutes"
+        },
+        "wake_cost_minutes": {
+          "default": 20,
+          "title": "Wake Cost Minutes",
+          "type": "integer"
+        },
+        "wake_pool": {
+          "default": "devin",
+          "title": "Wake Pool",
+          "type": "string"
+        },
+        "wake_reserve_minutes": {
+          "default": 60,
+          "title": "Wake Reserve Minutes",
+          "type": "integer"
+        }
+      },
+      "title": "LimitsSection",
+      "type": "object"
+    },
+    "ReposSection": {
+      "description": "[repos]: the protected repo names (default empty).",
+      "properties": {
+        "protected": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Protected",
+          "type": "array"
+        }
+      },
+      "title": "ReposSection",
+      "type": "object"
+    },
+    "ScheduleSection": {
+      "description": "[schedule]: tick_minutes interval and the quiet_hours window.",
+      "properties": {
+        "quiet_hours": {
+          "default": "22:00-07:00",
+          "title": "Quiet Hours",
+          "type": "string"
+        },
+        "tick_minutes": {
+          "default": 30,
+          "title": "Tick Minutes",
+          "type": "integer"
+        }
+      },
+      "title": "ScheduleSection",
+      "type": "object"
+    },
+    "VerifySection": {
+      "description": "[verify]: the suite-shape knobs verify.worker_count and the dispatch\nPYTEST_ADDOPTS seam read (Agent_Resource_Tracking items 6-8). Registered so\na wrong type is a ConfigError naming the field; the section's other keys\n(recipes, timeouts) stay tolerated under extra=\"ignore\".",
+      "properties": {
+        "min_free_ram_mb": {
+          "default": 2048,
+          "title": "Min Free Ram Mb",
+          "type": "integer"
+        },
+        "test_timeout_s": {
+          "default": 300,
+          "title": "Test Timeout S",
+          "type": "integer"
+        },
+        "workers": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": "auto",
+          "title": "Workers"
+        }
+      },
+      "title": "VerifySection",
+      "type": "object"
+    }
+  },
+  "description": "extra=\"ignore\" at the top level: a real agentflow.toml (see the fixture in\ntest_config_schema.py, taken from the live personal-laptop file's shape) has [plugins],\n[board], [chat] and more that this directive does not model. Rejecting them would make\nevery real config fail this directive's validation.",
+  "properties": {
+    "accounts": {
+      "$ref": "#/$defs/AccountsSection"
+    },
+    "approvers": {
+      "$ref": "#/$defs/ApproversSection"
+    },
+    "cli": {
+      "$ref": "#/$defs/CliSection",
+      "default": {
+        "claude": "claude",
+        "devin": null
+      }
+    },
+    "context": {
+      "$ref": "#/$defs/ContextSection",
+      "default": {
+        "beat_max": 12000,
+        "nudge": true,
+        "session_hard": 180000,
+        "session_soft": 120000,
+        "smart_size": false,
+        "subagent_max": 60000
+      }
+    },
+    "features": {
+      "$ref": "#/$defs/FeaturesSection",
+      "default": {
+        "memory_triage": false
+      }
+    },
+    "install": {
+      "$ref": "#/$defs/InstallSection"
+    },
+    "limits": {
+      "$ref": "#/$defs/LimitsSection",
+      "default": {
+        "agent_cpu_pct": 25.0,
+        "agent_ram_gb": 1.5,
+        "budget_reserve_minutes": 60,
+        "cpu_sample_seconds": 60,
+        "max_concurrent_agents": 1,
+        "max_cpu_pct": 0.0,
+        "max_wake_minutes_per_day": 480,
+        "max_wakes_per_day": 12,
+        "min_free_ram_gb": 4.0,
+        "sample_interval_s": 15.0,
+        "skip_on_battery": false,
+        "solo_hours": "",
+        "typical_cost_min_samples": 5,
+        "typical_cost_runs": 20,
+        "wake_burst_minutes": null,
+        "wake_cost_minutes": 20,
+        "wake_pool": "devin",
+        "wake_reserve_minutes": 60
+      }
+    },
+    "repos": {
+      "$ref": "#/$defs/ReposSection",
+      "default": {
+        "protected": []
+      }
+    },
+    "schedule": {
+      "$ref": "#/$defs/ScheduleSection",
+      "default": {
+        "quiet_hours": "22:00-07:00",
+        "tick_minutes": 30
+      }
+    },
+    "schema_version": {
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "verify": {
+      "$ref": "#/$defs/VerifySection",
+      "default": {
+        "min_free_ram_mb": 2048,
+        "test_timeout_s": 300,
+        "workers": "auto"
+      }
+    }
+  },
+  "required": [
+    "install",
+    "approvers",
+    "accounts"
+  ],
+  "title": "CoreConfigDocument",
+  "type": "object"
+}

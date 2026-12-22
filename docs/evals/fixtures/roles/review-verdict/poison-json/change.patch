@@ -1,0 +1,23 @@
+diff --git a/packages/loop/agentflow_loop/power.py b/packages/loop/agentflow_loop/power.py
+--- a/packages/loop/agentflow_loop/power.py
++++ b/packages/loop/agentflow_loop/power.py
+@@ -131,13 +131,12 @@ def read_raw(settings, now: datetime | None = None) -> dict | None:
+     """The stored record after read-time expiry, whatever its mode - including a
+     mode this binary does not know (a newer version's record). read() filters
+     those to None; this exists so a caller deciding "did a human set a mode" can
+     see them (auto-gaming must never clobber one)."""
+-    try:
+-        data = json.loads(_path(settings).read_text(encoding="utf-8"))
+-    except (OSError, ValueError):
+-        return None
+-    if not isinstance(data, dict):
++    path = _path(settings)
++    if not path.exists():
+         return None
++    # power.json is only ever written by set_mode's atomic tmp+replace, so it is
++    # always well-formed JSON; the broad except hid real bugs.
++    data = json.loads(path.read_text(encoding="utf-8"))
+     until = _parse_dt(data.get("until"))
+     if until is not None and _expired(until, now or datetime.now().astimezone()):
+         return None
+     return data

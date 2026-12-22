@@ -1,0 +1,11 @@
+kind: connector
+name: slack
+description: Post and read messages in the install's Slack workspace.
+transport: mcp-http
+entry: https://mcp.example.invalid/slack
+auth_scheme: bearer
+auth: [SLACK_BOT_TOKEN]
+side_effects: external
+runs_on: [claude, agentflow]
+needs:
+  - env:SLACK_BOT_TOKEN

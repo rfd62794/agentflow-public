@@ -1,0 +1,9 @@
+kind: agent
+name: reviewer
+persona: change-reviewer
+description: "Pre-reviews a directive branch from git diff and log without running anything; one json verdict."
+prompt: review-branch
+model: cheap
+output: review_json
+runs_on: [devin, claude, agentflow, agy, opencode]
+loop: {max_minutes: 10}

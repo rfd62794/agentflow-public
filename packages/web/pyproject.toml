@@ -1,0 +1,18 @@
+[project]
+name = "agentflow-web"
+version = "0.1.0"
+description = "AgentFlow's local website: board, queue, chat and project progress"
+requires-python = ">=3.12,<3.13"
+dependencies = ["agentflow-loop", "agentflow-board", "agentflow-chat"]
+
+[tool.uv.sources]
+agentflow-loop = { workspace = true }
+agentflow-board = { workspace = true }
+agentflow-chat = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["agentflow_web"]

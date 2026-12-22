@@ -1,0 +1,18 @@
+== Sync Python environment ==
+Resolved 61 packages in 12ms
+Installed 41 packages in 1.03s
+== Generate game metadata ==
+Wrote metadata for 35 games to C:\GitHub\.worktrees\RFDGameStudio--slimeworld-port3-verify\ts\src\games\game-metadata.json
+== Python tests (slow and e2e excluded) ==
+........................................................................ [  7%]
+........................................................................ [100%]
+948 passed, 12 skipped, 31 deselected, 8 warnings in 380.26s (0:06:20)
+== TypeScript tests ==
+ ✓ tests/test_shoal_ts_native_migration.ts (31 tests) 6207ms
+ Test Files  165 passed | 1 skipped (166)
+      Tests  1935 passed | 32 skipped (1967)
+   Duration  94.85s (transform 30.90s, setup 10.24s, collect 106.56s, tests 40.42s)
+== TypeScript build test (runs alone) ==
+ Test Files  1 passed (1)
+      Tests  16 passed (16)
+All checks passed in 529s.

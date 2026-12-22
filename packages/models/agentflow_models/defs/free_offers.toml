@@ -1,0 +1,16 @@
+# Announced ends of free model offers. The provider's CLI says what is free today, not when that stops.
+# `ends_at` is the first instant the models are no longer free. Add a row with its source. Leave an ended row in place:
+# the file must keep at least one row (an empty list is read as a typo), and an ended offer whose models the
+# catalog prices raises no notice.
+
+[[offer]]
+name = "Devin SWE-2 Flash, Desktop and CLI"
+ends_at = "2026-12-04T18:00:00+00:00"
+models = ["swe-2-flash-medium", "swe-2-flash-high", "swe-2-flash-max"]
+source = "https://docs.devin.ai/desktop/models (read 2026-12-01)"
+
+[[offer]]
+name = "Devin SWE-2.1, Desktop and CLI (through 2026-12-08 Pacific)"
+ends_at = "2026-12-09T08:00:00+00:00"
+models = ["swe-2-1", "swe-2-1-low", "swe-2-1-medium", "swe-2-1-high", "swe-2-1-xhigh", "swe-2-1-max"]
+source = "https://docs.devin.ai/llms-full.txt (read 2026-12-01)"

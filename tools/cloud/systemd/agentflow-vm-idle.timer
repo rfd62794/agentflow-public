@@ -1,0 +1,15 @@
+# Installed on the verify VM only (docs/runbooks/verify-vm-on-demand.md).
+[Unit]
+Description=AgentFlow verify VM: idle check every 2 minutes
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=2min
+AccuracySec=5s
+# Drift each check against the serve's own 60 s passes, so the two timers cannot phase-lock
+# with every check landing mid-pass. vm-stop-if-idle trusts a decision for 180 s (2 min +
+# this 30 s + slack: verify_vm.DECISION_FRESH_S).
+RandomizedDelaySec=30
+
+[Install]
+WantedBy=timers.target

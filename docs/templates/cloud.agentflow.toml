@@ -1,0 +1,70 @@
+# agentflow.toml for a fresh cloud container - written by `agentflow cloud rejoin`
+# (docs/directives/Cloud_Rejoin_Bootstrap_Directive.md). Identities and settings only:
+# secrets live under state_dir, never in this file. The file is gitignored, which is
+# why a new container has to recreate it.
+
+[install]
+name         = "{{name}}"
+workspace    = "{{workspace}}"
+state_dir    = "{{state_dir}}"          # outside the checkout: state survives a re-clone
+github_owner = "rfd62794"
+
+[approvers]
+humans = ["robert"]
+
+[accounts.claude]
+auth_method = "claude.ai"
+org_id      = "unconfigured"
+api_key_env = ""
+
+[accounts.devin]
+team_id = "unconfigured"
+
+# Claude Duet's delegate rights on the claude-duet cloud install (Robert, 2026-12-14:
+# "I approve all recommendations, own all work."; register D-210). claude-duet-overseer
+# may approve Queued work and mark Done on merged work, inside the [delegate] envelope
+# below. delegate = true also turns on the built-in overseer delegates for this install.
+# Delete these lines to revoke: the queue reads them per call, no restart needed.
+[queue]
+delegate  = true
+delegates = ["claude-duet-overseer"]
+
+# The envelope: what a delegate may do. Only the two keys the grant needs are set; every
+# other key keeps its default (the repo Review cap is respected, no rows are cap-exempt).
+[delegate]
+approve_bands  = ["high", "normal", "low"]   # never "urgent": urgency stays Robert's
+done_if_merged = true                        # Done only after the merge is proven
+
+[mailbox]
+relay      = "claude/mailbox-relay"     # works before the tailnet is up
+# relay_remote = "upstream"             # set only when this clone reaches rfd62794 under a
+#                                       # remote whose URL does not name rfd62794 (the auto
+#                                       # lookup misses it). Leave unset on a mirror-only clone:
+#                                       # the relay then turns off, and the mirror-org
+#                                       # mirror's relay branch is a stale copy nobody reads.
+hub_url    = "{{hub_url}}"              # answers once tailscaled + join have run
+token_file = "{{state_dir}}/secrets/mailbox-token"
+proxy      = "http://localhost:1056"    # tailscaled's outbound HTTP proxy (userspace mode)
+# This install's default mail identity, so `agentflow mailbox read` and beat-digest
+# work with no AGENTFLOW_AGENT in a fresh container (AGENTFLOW_AGENT/DQ_ACTOR still win).
+headless_identity = true
+headless_actor    = "{{agent}}"
+
+[tailnet]
+socket = "{{socket}}"                   # tailscaled's CLI socket (userspace mode)
+
+# The cloud verify peer (docs/VERIFY.md, the Verify_Cloud_Lane directive):
+# a linux container may serve the shared verify ledger for allowlisted repos.
+# Uncomment only on the install that IS the cloud peer - all keys are their
+# safe defaults, and [verify_lane] repos is REQUIRED before serve takes
+# effect (the lane's allow-list default is ALL repos, which a cloud peer
+# must never inherit).
+# [verify]
+# accept_requests = true
+# [verify.cloud]
+# serve = true
+# repos = ["AgentFlow"]
+# [verify_lane]
+# repos   = ["AgentFlow"]
+# review  = false                       # a cloud peer serves ledger requests only
+# pr_scan = false

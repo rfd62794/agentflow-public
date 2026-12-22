@@ -1,0 +1,25 @@
+# Role-pinned suite (Eval_Role_Tasks_Harvest_Directive): every task is
+# contract="pinned", known-solvable 5/5 under its reference patch. The two
+# controls come first, then the harvested role tasks.
+control-always-pass
+known-fail-inverted
+small-fix-prompt-forbids-pipes
+small-fix-chat-log-handled
+small-fix-swarm-status-tz
+small-fix-sweep-kind-repos
+small-fix-no-dispatch-when-behind
+small-fix-web-exclusive-port
+small-fix-gaming-d3d-only
+small-fix-cli-console-encoding
+small-fix-free-client-user-agent
+small-fix-store-git-no-editor
+small-fix-allow-portfolio-suite
+small-fix-probe-rule
+small-fix-devin-ceiling-50
+small-fix-eval-apply-lf-patches
+small-fix-quiet-behind
+small-fix-lock-no-os-kill
+small-fix-identity-in-status
+small-fix-dispatch-lint-marker
+small-fix-bridge-skips-refused-mail
+small-fix-eval-audit-scan-guard

@@ -1,0 +1,11 @@
+# The reviewer suite: every case in docs/evals/reviewer_tasks, positives first.
+overseer-terminal-cmd-quoting
+unattended-refusals-approve-gate
+local-fastpath-claim-race
+run-nudge-hidden-subprocess
+followup-promote-path-escape
+delegate-requeue-protected-set-status
+devin-quota-sqlite-fallback
+small-fixes-4-clean-merge
+memory-package-clean-merge
+memory-scope-policy-clean-merge

@@ -1,0 +1,7 @@
+kind: pipeline
+name: overseer-beat
+description: "The overseer beat: count the queue, then triage what changed."
+steps:
+  - {id: snapshot, type: queue_snapshot, note: "a script - zero model spend"}
+  - {id: triage, type: overseer, takes: markdown_note, gate: budget,
+     note: "only when the beat-actionable set changed; merges and Done only through the merge rule"}

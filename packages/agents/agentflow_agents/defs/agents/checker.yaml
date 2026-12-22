@@ -1,0 +1,8 @@
+kind: agent
+name: checker
+description: "The deterministic checker: agentflow verify on a branch's merged tree, a safe-merge line or the failures."
+prompt: checker-contract
+model: deterministic
+command: "uv run agentflow verify {branch}"
+output: verify_line
+runs_on: [agentflow]

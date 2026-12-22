@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "yaml direction block",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version"],
+  "properties": {
+    "version": {"type": "integer", "const": 1},
+    "answered": {"type": "string"},
+    "purpose": {"type": "string"},
+    "done_when": {"type": "array", "items": {"type": "string"}, "maxItems": 4},
+    "do_not": {"type": "array", "items": {"type": "string"}, "maxItems": 4},
+    "audience": {"type": "string", "enum": ["", "me", "players", "clients", "work", "nobody-yet"]},
+    "hours_per_week": {"type": "string", "enum": ["", "0", "<1", "1-3", "3+"]},
+    "stakes": {"type": "string", "enum": ["", "low", "medium", "high"]}
+  }
+}

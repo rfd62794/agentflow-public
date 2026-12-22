@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AgentFlow CLI control result (control/1)",
+  "description": "One `agentflow approve` / `agentflow dispatch --json` object: the directive_queue_mcp.service result (approve or redispatch) plus `schema`. A refusal carries `error` (relayed verbatim on stderr, exit 1); every other field is the service's own and passes through unchanged.",
+  "type": "object",
+  "required": [
+    "schema"
+  ],
+  "properties": {
+    "schema": {
+      "const": "control/1",
+      "description": "The contract's version marker; a change to a field's name, type or meaning bumps the integer."
+    },
+    "error": {
+      "type": "string",
+      "description": "The service's refusal, verbatim (lint gate, WIP cap, overlap hold, role, host scope, ...)."
+    },
+    "repo": {
+      "type": "string"
+    },
+    "file": {
+      "type": "string"
+    },
+    "rel": {
+      "type": "string",
+      "description": "The directive's path relative to its repo root (queue_name)."
+    },
+    "status": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The directive's queue status after the call (Approved, In progress, Blocked, ...)."
+    },
+    "assigned_to": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "branch": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "note": {
+      "type": "string"
+    },
+    "held": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The holds that kept the approval from dispatching (dependencies, budget)."
+    },
+    "dispatch": {
+      "type": "string",
+      "description": "\"deferred\" when a host-scoped assignee approved on another install."
+    },
+    "dispatch_on": {
+      "type": "string",
+      "description": "The install a deferred dispatch lands on."
+    },
+    "pid": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "The launched run's process id."
+    },
+    "workdir": {
+      "type": "string",
+      "description": "The run's worktree path."
+    },
+    "log_path": {
+      "type": "string",
+      "description": "The run's dispatch log path."
+    },
+    "pipeline": {
+      "type": "string",
+      "description": "A pipeline parent's pipeline name; no run is launched for it."
+    },
+    "sandbox_grants": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The directive's declared Sandbox needs the dispatch granted."
+    }
+  },
+  "additionalProperties": true
+}

@@ -1,0 +1,48 @@
+diff --git a/packages/loop/agentflow_loop/install_task.py b/packages/loop/agentflow_loop/install_task.py
+index 0fc95c7b..93d1b5d9 100644
+--- a/packages/loop/agentflow_loop/install_task.py
++++ b/packages/loop/agentflow_loop/install_task.py
+@@ -104,8 +104,10 @@ def main(settings, which: str = "tick") -> int:
+     # gate and `agentflow doctor` cannot disagree (a warn such as a directive-lint row
+     # never blocks). A memory service that does not answer is a doctor fail, but it
+     # lives on another install or is the very task being installed, so it is exempt.
++    # Similarly, fastpath checks fail for the collective task being installed and for
++    # peers on other installs that are unreachable - both expected during installation.
+     if any(doctor.severity(ok, msg) == "fail" for ok, msg in doctor.checks(settings)
+-           if not msg.startswith("memory")):
++           if not msg.startswith(("memory", "fastpath"))):
+         print("doctor has failures; fix them first (uv run agentflow doctor)")
+         return 1
+     if which == "overseer-terminal":
+diff --git a/packages/loop/tests_loop/test_doctor.py b/packages/loop/tests_loop/test_doctor.py
+index 70f3d6e7..d9956ccc 100644
+--- a/packages/loop/tests_loop/test_doctor.py
++++ b/packages/loop/tests_loop/test_doctor.py
+@@ -1107,6 +1107,27 @@ def test_a_down_memory_service_never_blocks_installing_a_task(tmp_path, monkeypa
+     assert install_task.main(s(tmp_path), "memory") == 0 and ran
+ 
+ 
++def test_fastpath_checks_never_block_installing_a_task(tmp_path, monkeypatch):
++    ran = []
++    monkeypatch.setattr(doctor, "checks", lambda settings: [
++        (True, "state dir: ok"),
++        (False, "fastpath: 'AgentFlow Collective' scheduled task not registered")])
++    monkeypatch.setattr(install_task.subprocess, "run",
++                        lambda *a, **k: ran.append(a) or SimpleNamespace(returncode=0, stdout="",
++                                                                          stderr=""))
++    assert install_task.main(s(tmp_path), "collective") == 0 and ran
++
++
++def test_non_exempt_fail_still_blocks_installing_a_task(tmp_path, monkeypatch):
++    ran = []
++    monkeypatch.setattr(doctor, "checks", lambda settings: [
++        (True, "state dir: ok"),
++        (False, "state dir: not writable")])
++    monkeypatch.setattr(install_task.subprocess, "run", lambda *a, **k: ran.append(a))
++    assert doctor.severity(False, "state dir: not writable") == "fail"
++    assert install_task.main(s(tmp_path), "pulse") == 1 and ran == []
++
++
+ # ---- the status line that feeds official plan numbers --------------------------------
+ #
+ # Claude Code runs statusLine.command through bash: Windows backslashes are stripped

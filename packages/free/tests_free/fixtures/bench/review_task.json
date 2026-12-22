@@ -1,0 +1,6 @@
+{
+  "name": "review_task",
+  "kind": "review",
+  "prompt": "Review this synthetic design note and report the eight most important problems in under 450 words. The note describes a fictional desktop automation shell: cached screenshots are keyed only by window title; the build step writes a compositor manifest before the compositor package is selected; two modules both believe they own compositor lifecycle; a migration guide says a new host is a profile file even though the loader treats it as executable code; the atlas generator accepts user-controlled input without a schema; several public boundaries have missing contracts; one bundled dependency has a licence conflict with the project's distribution terms; and the contact-sheet exporter requires a manual prerequisite that setup never checks. This fixture is synthetic and contains no real project material.",
+  "notes": "Synthetic public fixture for the free-model bench. It names all eight rubric topics in the prompt so the fixture is self-contained; model answers are still scored only by the rubric."
+}

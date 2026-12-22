@@ -1,0 +1,5 @@
+kind: prompt
+name: research-identity
+role: system
+description: "The research specialist's identity and output contract (OpenClaw IDENTITY.md style)."
+body_ref: ../research.md

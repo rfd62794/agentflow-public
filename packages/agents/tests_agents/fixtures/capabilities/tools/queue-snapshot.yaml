@@ -1,0 +1,10 @@
+kind: tool
+name: queue-snapshot
+description: Print today's queue counts by status from docs/directives/*.md.
+transport: script
+entry: uv run agentflow status
+contract: "stdout: one '<status>: <count>' line per status"
+side_effects: read
+runs_on: [agentflow]
+needs:
+  - grant:Exec(uv run agentflow status)

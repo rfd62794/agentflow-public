@@ -1,0 +1,14 @@
+[
+  {"key": "devin", "attempts": 10, "finished": 9,
+   "review_rate": {"k": 6, "n": 9, "rate": 0.667, "ci95": [0.34, 0.88]},
+   "accept_rate": {"k": 4, "n": 5, "rate": 0.8, "ci95": [0.36, 0.96]},
+   "median_minutes_to_review": 30.0, "causes": {"budget": 2}},
+  {"key": "devin-tower", "attempts": 4, "finished": 4,
+   "review_rate": {"k": 4, "n": 4, "rate": 1.0, "ci95": [0.5, 1.0]},
+   "accept_rate": {"k": 3, "n": 4, "rate": 0.75, "ci95": [0.3, 0.95]},
+   "median_minutes_to_review": 12.0, "causes": {}},
+  {"key": "robert-claude-laptop", "attempts": 2, "finished": 2,
+   "review_rate": {"k": 2, "n": 2, "rate": 1.0, "ci95": [0.34, 1.0]},
+   "accept_rate": {"k": 2, "n": 2, "rate": 1.0, "ci95": [0.34, 1.0]},
+   "median_minutes_to_review": 5.0, "causes": {}}
+]

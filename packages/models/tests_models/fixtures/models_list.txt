@@ -1,0 +1,30 @@
+Available models (52 families)
+
+Claude Opus 5.5 (claude-opus-5.5)
+  aliases: opus
+  claude-opus-5-5-medium                                                   Claude Opus 5.5 Medium  [1M context, $4 / 1M Input · $0.2 / 1M Cached input · $20 / 1M Output, new]
+  claude-opus-5-5-high                                                     Claude Opus 5.5 High  [1M context, $4 / 1M Input · $0.2 / 1M Cached input · $20 / 1M Output, new]
+  claude-opus-5-5-high-fast                                                Claude Opus 5.5 High Fast  [1M context, $8 / 1M Input · $0.4 / 1M Cached input · $40 / 1M Output, new]
+
+SWE-2 (swe-2)
+  aliases: swe
+  swe-2-high                                                               SWE-2 High  [262K context, Free]
+  swe-2-medium                                                             SWE-2 Medium  [262K context, Free]
+  swe-2-max                                                                SWE-2 Max  [262K context, Free]
+
+GPT-6 Astra (gpt-6-astra)
+  gpt-6-astra-medium                                                       GPT-6 Astra Medium Thinking  [1M context, $10 / 1M Input · $1 / 1M Cached input · $50 / 1M Output]
+  gpt-6-astra-medium-priority                                              GPT-6 Astra Medium Thinking Fast  [1M context, $20 / 1M Input · $2 / 1M Cached input · $100 / 1M Output]
+
+Adaptive (adaptive)
+  adaptive                                                                 Adaptive  [$0.5 / 1M Input · $0.1 / 1M Cached input · $2 / 1M Output]
+
+Fusion (fusion)
+  fusion-claude-fable-5-1-medium-sidekick-gpt-5-6-luna-high                Fusion (Claude Fable 5.1 Medium + GPT-5.6 Luna High Thinking)  [1M context, $10 / 1M Input · $0.25 / 1M Cached input · $50 / 1M Output · $0.2 / 1M Sidekick input · $0.02 / 1M Sidekick cached input · $1.2 / 1M Sidekick output]
+
+  this indented junk line has no bracket and must be skipped
+  note [unrelated bracket] must not become a variant
+  random words [junk]
+
+Pass a family slug, alias, or model UID to `--model` (e.g. `--model opus`)
+or switch models in a session with `/model <name>`.

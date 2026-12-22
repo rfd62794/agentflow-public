@@ -1,0 +1,256 @@
+{
+  "$defs": {
+    "AuthorisedEntry": {
+      "description": "One row of `authorised:`. `extra=\"ignore\"` because Robert hand-edits this file and a\nnewer key (like `lane`, added after most entries were written) must not brick an older\nreader - the same reasoning as config.py's _validate_strict for agentflow.toml.",
+      "properties": {
+        "assigned_to": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Assigned To"
+        },
+        "children": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Children"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "lane": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lane"
+        },
+        "max_files": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Files"
+        },
+        "repos": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Repos",
+          "type": "array"
+        },
+        "template": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Template"
+        },
+        "why": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Why"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "AuthorisedEntry",
+      "type": "object"
+    },
+    "BudgetConfig": {
+      "properties": {
+        "max_auto_dispatch_per_day": {
+          "default": 12,
+          "title": "Max Auto Dispatch Per Day",
+          "type": "integer"
+        },
+        "max_open_auto_runs": {
+          "default": 2,
+          "title": "Max Open Auto Runs",
+          "type": "integer"
+        },
+        "min_minutes_between_dispatch": {
+          "default": 20,
+          "title": "Min Minutes Between Dispatch",
+          "type": "integer"
+        }
+      },
+      "title": "BudgetConfig",
+      "type": "object"
+    },
+    "CircuitBreakerConfig": {
+      "properties": {
+        "consecutive_failures_before_pause": {
+          "default": 3,
+          "title": "Consecutive Failures Before Pause",
+          "type": "integer"
+        },
+        "pause_hours": {
+          "default": 12,
+          "title": "Pause Hours",
+          "type": "integer"
+        }
+      },
+      "title": "CircuitBreakerConfig",
+      "type": "object"
+    },
+    "QualityChecks": {
+      "properties": {
+        "coverage": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Coverage"
+        },
+        "suite": {
+          "title": "Suite",
+          "type": "string"
+        }
+      },
+      "required": [
+        "suite"
+      ],
+      "title": "QualityChecks",
+      "type": "object"
+    },
+    "QualityConfig": {
+      "properties": {
+        "checks": {
+          "additionalProperties": {
+            "$ref": "#/$defs/QualityChecks"
+          },
+          "default": {},
+          "title": "Checks",
+          "type": "object"
+        },
+        "coverage": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "default": {},
+          "title": "Coverage",
+          "type": "object"
+        },
+        "floor": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "default": {},
+          "title": "Floor",
+          "type": "object"
+        },
+        "measure_every_days": {
+          "default": 7,
+          "title": "Measure Every Days",
+          "type": "integer"
+        }
+      },
+      "title": "QualityConfig",
+      "type": "object"
+    }
+  },
+  "description": "The whole file. `extra=\"ignore\"` at the top level too: this is a hand-edited YAML\nfile with comment-only sections and may grow a new top-level key (as `subtask` itself\ndid on 2026-09-27) before the model is updated for it.",
+  "properties": {
+    "authorised": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/AuthorisedEntry"
+      },
+      "title": "Authorised",
+      "type": "array"
+    },
+    "budget": {
+      "$ref": "#/$defs/BudgetConfig",
+      "default": {
+        "max_auto_dispatch_per_day": 12,
+        "max_open_auto_runs": 2,
+        "min_minutes_between_dispatch": 20
+      }
+    },
+    "circuit_breaker": {
+      "$ref": "#/$defs/CircuitBreakerConfig",
+      "default": {
+        "consecutive_failures_before_pause": 3,
+        "pause_hours": 12
+      }
+    },
+    "quality": {
+      "$ref": "#/$defs/QualityConfig",
+      "default": {
+        "checks": {},
+        "coverage": {},
+        "floor": {},
+        "measure_every_days": 7
+      }
+    },
+    "repos": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Repos",
+      "type": "array"
+    },
+    "schema_version": {
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "subtask": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Subtask",
+      "type": "array"
+    }
+  },
+  "title": "PolicyDocument",
+  "type": "object"
+}

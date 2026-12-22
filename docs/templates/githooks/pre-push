@@ -1,0 +1,117 @@
+#!/bin/sh
+# AgentFlow golden-path pre-push hook: local CI, run before every push (no GitHub Actions).
+# Installed by `agentflow hooks install` (docs/templates/githooks/README.md). Skip once with
+# `git push --no-verify`.
+#
+# The check: `git config agentflow.check "<command>"`, else scripts/check.ps1 (PowerShell),
+# else scripts/check.sh. Nothing configured means nothing to run - the push goes ahead.
+#
+# Docs-only pushes skip the check: when every path in the pushed range is under docs/ or is a
+# top-level *.md (the queue's bookkeeping commits, notes, READMEs), nothing can break code.
+# Widen or narrow with `git config agentflow.docsOnly "docs/ *.md CHANGELOG"` - space-separated
+# entries: `dir/` is a directory prefix, `*.md` a top-level extension, anything else one file.
+#
+# Affected tests only (docs/NARROW_TESTING.md, the 2026-11-29 rule): with both
+# `git config agentflow.selector "<command>"` and `git config agentflow.affectedCheck "<command>"`
+# set, a code push runs the selector with AGENTFLOW_CHANGED_FILES naming a file that lists every
+# path the pushed branches change since they forked from origin/HEAD (origin/main). Selector exit
+# 0 = run affectedCheck with the selector's stdout lines appended as targets, 20 = nothing to run,
+# 10 or anything else = the full check above. An unknown fork point runs the full check. AgentFlow:
+#   git config agentflow.selector \
+#     'uv run python -m agentflow_loop.affected_tests --files-from "$AGENTFLOW_CHANGED_FILES"'
+#   git config agentflow.affectedCheck "uv run pytest -q -p no:cacheprovider"
+# The merge gate stays the full suite: the verify lane never reads these.
+
+toplevel="$(git rev-parse --show-toplevel)"
+zero="0000000000000000000000000000000000000000"
+
+run_checks() {
+    cmd="$(git config --get agentflow.check)"
+    if [ -n "$cmd" ]; then
+        echo "pre-push: $cmd"
+        cd "$toplevel" && exec sh -c "$cmd"
+    elif [ -f "$toplevel/scripts/check.ps1" ]; then
+        exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$toplevel/scripts/check.ps1"
+    elif [ -f "$toplevel/scripts/check.sh" ]; then
+        cd "$toplevel" && exec sh scripts/check.sh
+    fi
+    echo "pre-push: no check configured (git config agentflow.check), pushing"
+    exit 0
+}
+
+run_affected() {
+    sel="$(git config --get agentflow.selector)"
+    acheck="$(git config --get agentflow.affectedCheck)"
+    { [ -z "$sel" ] || [ -z "$acheck" ]; } && run_checks
+    [ -n "$fork_unknown" ] && { echo "pre-push: fork point unknown, full check"; run_checks; }
+    list="$(mktemp 2>/dev/null)" || run_checks
+    printf '%s\n' "$fork_files" | sed '/^$/d' | sort -u > "$list"
+    targets="$(cd "$toplevel" && AGENTFLOW_CHANGED_FILES="$list" sh -c "$sel")"
+    rc=$?
+    rm -f "$list"
+    case "$rc" in
+        0)
+            [ -z "$targets" ] && run_checks
+            args="$(printf '%s\n' "$targets" | sed '/^$/d' | tr '\n' ' ')"
+            echo "pre-push: affected tests: $acheck $args"
+            cd "$toplevel" && exec sh -c "$acheck $args" ;;
+        20) echo "pre-push: the selector found nothing to run, pushing"; exit 0 ;;
+        *) echo "pre-push: the selector widened to the full check (exit $rc)"; run_checks ;;
+    esac
+}
+
+patterns="$(git config --get agentflow.docsOnly)"
+[ -z "$patterns" ] && patterns="docs/ *.md"
+set -f                                                          # patterns are not file globs
+
+is_docs() {
+    for p in $patterns; do
+        case "$p" in
+            */) case "$1" in "$p"*) return 0 ;; esac ;;
+            \*.*) case "$1" in */*) ;; *"${p#\*}") return 0 ;; esac ;;
+            *) [ "$1" = "$p" ] && return 0 ;;
+        esac
+    done
+    return 1
+}
+
+all_files=""
+fork_files=""
+fork_unknown=""
+while read -r local_ref local_sha remote_ref remote_sha; do
+    [ -z "$local_sha" ] && continue
+    [ "$local_sha" = "$zero" ] && continue                      # a branch deletion
+    if [ "$remote_sha" = "$zero" ]; then
+        # A new branch: what it adds over the default branch it forked from.
+        base="$(git merge-base "$local_sha" origin/HEAD 2>/dev/null || \
+                git merge-base "$local_sha" origin/main 2>/dev/null)"
+        [ -z "$base" ] && run_checks                            # no base known: check it all
+    else
+        base="$remote_sha"
+    fi
+    files="$(git diff --name-only "$base" "$local_sha" 2>/dev/null)" || run_checks
+    all_files="$all_files
+$files"
+    # The selector measures from the fork point, never just the new commits: an earlier
+    # push of this branch may have gone up with --no-verify.
+    fork="$(git merge-base "$local_sha" origin/HEAD 2>/dev/null || \
+            git merge-base "$local_sha" origin/main 2>/dev/null)"
+    if [ -n "$fork" ] && forked="$(git diff --name-only --no-renames "$fork" "$local_sha" 2>/dev/null)"; then
+        fork_files="$fork_files
+$forked"
+    else
+        fork_unknown=1
+    fi
+done
+
+count=0
+while IFS= read -r f; do
+    [ -z "$f" ] && continue
+    count=$((count + 1))
+    is_docs "$f" || run_affected
+done <<FILES
+$(printf '%s\n' "$all_files" | sed '/^$/d' | sort -u)
+FILES
+
+[ "$count" -gt 0 ] && echo "pre-push: docs-only push ($count files), skipping checks"
+exit 0

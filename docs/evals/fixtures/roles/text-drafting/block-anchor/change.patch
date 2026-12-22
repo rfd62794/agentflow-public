@@ -1,0 +1,188 @@
+diff --git a/packages/queue/directive_queue_mcp/block_anchor.py b/packages/queue/directive_queue_mcp/block_anchor.py
+new file mode 100644
+index 00000000..8aa5b016
+--- /dev/null
++++ b/packages/queue/directive_queue_mcp/block_anchor.py
+@@ -0,0 +1,109 @@
++"""Anchored queue/order block matching, shared by every caller that locates one.
++
++Split out of queue_block.py (2026-09-27) purely to keep queue_block.py under the
++600-line architecture ratchet (docs/architecture/violations-baseline.txt) — the
++anchoring fix that motivated this module added enough docstring and safety-net
++code to push queue_block.py over the limit on its own. Nothing here is
++queue-block-specific: order_file.py, sandbox.py and eval_tasks.py all use these
++helpers directly, and queue_block.py re-exports them so `queue_block.block_pattern`
++etc. keep working for every existing caller.
++"""
++
++from __future__ import annotations
++
++import re
++
++
++def block_pattern(start: str, end: str) -> re.Pattern[str]:
++    """A `start`...`end` block regex, anchored so each marker only matches
++    alone on its own line (optional leading/trailing horizontal whitespace).
++
++    2026-09-27 (docs/directives/Stale_Directive_Audit_Directive.md): the old
++    unanchored `re.escape(start) + r"(.*?)" + re.escape(end)` matched the FIRST
++    occurrence of `start`'s text anywhere in the file, including one quoted in
++    the directive's own prose (inside backticks, describing the marker rather
++    than being it). When that happened, the match ran from the prose mention to
++    the real end marker, and every rewrite replaced everything in between —
++    silently deleting the directive body. Anchoring each marker to `^...$` in
++    MULTILINE mode means text like `` `<!-- queue:start -->` `` sitting mid-line
++    can never satisfy it — only a line that IS the marker (give or take
++    surrounding spaces/tabs) does. The captured span (group 1, the body between
++    the markers) is byte-identical to what the old pattern captured for any
++    well-formed file, where the markers already sit alone on their own line.
++
++    One function so every caller that locates a queue or order block — queue_block
++    itself, order_file.py, and anything else that greps for the markers — shares
++    the exact same anchoring instead of a second hand-rolled regex.
++
++    The trailing class includes `\r`, not just space/tab: `Path.write_text` (no
++    explicit `newline=`) translates every `\n` to `os.linesep` on write, which is
++    `\r\n` on Windows, and MULTILINE's `$` only special-cases `\n` — it does not
++    consume a `\r` sitting right before it. Without `\r` in the class, every
++    marker line written this way (a directive fixture, a real CRLF checkout) has
++    a `\r` between the marker text and `$`, so `[ \t]*$` never matches and `parse`
++    silently returns None on an otherwise well-formed file (found 2026-09-27
++    fixing the anchor itself: `test_create_over_cap_writes_the_child_and_holds_it`
++    started failing on Windows the moment the pattern got anchored).
++    """
++    return re.compile(
++        r"^[ \t]*" + re.escape(start) + r"[ \t\r]*$" + r"(.*?)" + r"^[ \t]*" + re.escape(end) + r"[ \t\r]*$",
++        re.DOTALL | re.MULTILINE,
++    )
++
++
++def is_marker_line(line: str, marker: str) -> bool:
++    """Is `line` the marker and nothing else, ignoring surrounding horizontal whitespace?
++
++    The per-line twin of `block_pattern`'s anchoring, for callers that track marker
++    lines one line at a time (directive_lint_checks._content_lines) instead of matching
++    the whole block in one regex — marker text quoted mid-line (inside backticks, in
++    prose) must fail this exactly as it fails `block_pattern`.
++    """
++    return line.strip() == marker
++
++
++#: A well-formed block never gets close to this. The field-row table tops out
++#: around 15 rows and the status log grows one line per transition; the busiest
++#: real directive on record (a re-dispatched, re-blocked, requeued one) still
++#: sits under 60 total lines. 200 leaves a generous multiple of headroom for
++#: that to keep growing while still catching the failure mode this guards
++#: against: the prose-marker bug pulls in an entire directive body between the
++#: false start and the real end, which runs to several hundred lines on any
++#: directive with real content (the §1-§3 sections the 2026-09-27 bug report
++#: lost were part of exactly that span).
++MAX_BLOCK_LINES = 200
++
++
++def guard_span(match: re.Match[str], *, error_cls: type[Exception], source: str | None = None) -> None:
++    """Refuse a located block whose span looks corrupted, instead of writing it back.
++
++    Anchoring (`block_pattern`) is the primary fix — it stops a prose mention of the
++    marker from ever starting the match. This is the belt-and-suspenders check for
++    a rewrite: a well-formed queue or order block renders exactly one heading line
++    ("## Queue" / "## Order") between its markers, and never approaches
++    `MAX_BLOCK_LINES`. A match that spans more than one heading line, or more than
++    `MAX_BLOCK_LINES` lines, has swallowed real document structure — the signature
++    of the prose-marker bug even in a case anchoring alone didn't rule out (a
++    directive that happens to carry the marker text truly alone on its own line,
++    outside any code fence). Either signal is reason enough to refuse rather than
++    silently delete whatever the corrupt match spans.
++
++    `error_cls` is required (no default): callers each raise their own domain error
++    (queue_block.TransitionError, order_file.OrderFileError, ...) and importing any
++    one of those here to default to would recreate the circular import this module
++    exists to avoid.
++    """
++    where = f" in {source}" if source else ""
++    lines = match.group(0).splitlines()
++    if len(lines) > MAX_BLOCK_LINES:
++        raise error_cls(
++            f"located block{where} spans {len(lines)} lines (> {MAX_BLOCK_LINES}); refusing "
++            "to write — this usually means the marker text also appears in prose above "
++            "the real block"
++        )
++    headings = [ln for ln in lines if ln.lstrip().startswith("#")]
++    if len(headings) > 1:
++        raise error_cls(
++            f"located block{where} contains {len(headings)} heading lines; refusing to "
++            "write — a well-formed block has exactly one"
++        )
+diff --git a/packages/queue/directive_queue_mcp/queue_block.py b/packages/queue/directive_queue_mcp/queue_block.py
+index d19c87e3..ef0ebb4c 100644
+--- a/packages/queue/directive_queue_mcp/queue_block.py
++++ b/packages/queue/directive_queue_mcp/queue_block.py
+@@ -14,6 +14,12 @@ import re
+ from dataclasses import dataclass, field
+ from datetime import datetime, timedelta
+ 
++# Re-exported for every existing caller (order_file.py, sandbox.py, eval_tasks.py,
++# directive_lint_checks.py, and this module's own _BLOCK_RE below) — see
++# block_anchor.py's module docstring for why the anchoring code lives there
++# instead of here.
++from directive_queue_mcp.block_anchor import MAX_BLOCK_LINES, block_pattern, guard_span, is_marker_line
++
+ START = "<!-- queue:start -->"
+ END = "<!-- queue:end -->"
+ STATUSES = ("Draft", "Queued", "Approved", "In progress", "Review", "Done", "Blocked", "Superseded")
+@@ -96,7 +102,7 @@ _HUMAN_ONLY = {("Queued", "Approved"), ("Blocked", "Queued"), ("Review", "Done")
+                ("In progress", "Done"), ("Blocked", "Done"), ("Queued", "Review"), ("Draft", "Review"),
+                ("Queued", "Done"), ("Draft", "Done")}
+ 
+-_BLOCK_RE = re.compile(re.escape(START) + r"(.*?)" + re.escape(END), re.DOTALL)
++_BLOCK_RE = block_pattern(START, END)
+ _ROW_RE = re.compile(
+     r"^\|\s*(Status|Assigned to|Parent|Depth|Branch|Base branch|Base commit|Head commit|Depends on|Policy|Phase|Model|Kind|Agent type|Persona|Pipeline)\s*\|\s*(.*?)\s*\|\s*$",
+     re.MULTILINE,
+@@ -380,17 +386,22 @@ def render(state: QueueState) -> str:
+     return "\n".join(lines)
+ 
+ 
+-def splice(text: str, state: QueueState) -> str:
++def splice(text: str, state: QueueState, *, source: str | None = None) -> str:
+     """The text with `state` rendered over its first queue block.
+ 
+     The block-only half of a write that does not move the status (the parent's
+     spawn-mirror log line — store.append_log). Same guarantee as apply: nothing
+     outside the <!-- queue:start -->...<!-- queue:end --> markers is touched.
+     A text with no block gets one appended, matching apply's tail behaviour.
++
++    `source` is a label (a path, typically) for guard_span's error message only —
++    this function stays pure text in, text out; passing it does no I/O.
+     """
+     block = render(state)
+-    if _BLOCK_RE.search(text):
+-        return _BLOCK_RE.sub(lambda _m: block, text, count=1)
++    match = _BLOCK_RE.search(text)
++    if match:
++        guard_span(match, source=source, error_cls=TransitionError)
++        return text[:match.start()] + block + text[match.end():]
+     return text.rstrip("\n") + "\n\n" + block + "\n"
+ 
+ 
+@@ -501,6 +512,7 @@ def apply(
+     base_commit: str | None = None,
+     head_commit: str | None = None,
+     depends_on: list[str] | None = None,
++    source: str | None = None,
+ ) -> str:
+     if assigned_to is not None and assigned_to not in ASSIGNEES:
+         raise TransitionError(f"unknown assignee {assigned_to!r}; use one of {ASSIGNEES}")
+@@ -566,8 +578,10 @@ def apply(
+             log=current.log + (entry,),
+         )
+     )
+-    if _BLOCK_RE.search(text):
+-        return _BLOCK_RE.sub(lambda _m: block, text, count=1)
++    match = _BLOCK_RE.search(text)
++    if match:
++        guard_span(match, source=source, error_cls=TransitionError)
++        return text[:match.start()] + block + text[match.end():]
+     return text.rstrip("\n") + "\n\n" + block + "\n"
+ 
+ 

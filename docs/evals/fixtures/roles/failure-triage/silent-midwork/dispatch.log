@@ -1,0 +1,4 @@
+17:58:40 devin: Adding the tolerant read to peers.fetch and a test for the too-old
+17:58:52 exec: uv run pytest -q packages/loop/tests_loop/test_peers.py
+17:59:10 ... 23 passed in 12.4s
+17:59:11 devin: Now the mailbox side: in mailbox_client.read I'll validate the ans

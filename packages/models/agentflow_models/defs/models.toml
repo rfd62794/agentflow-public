@@ -1,0 +1,45 @@
+# The shipped model registry: which model specs may carry which lanes.
+#
+# A row is the registry's whole opinion on a spec: its provider, the lanes it
+# can carry ("free", "cheap", "strong" — agentflow_agents.registry.LANES minus
+# "deterministic", which is a shell command and takes no model), and whether it
+# is quarantined. Lane resolution (agentflow_agents.runner.call_model_for)
+# refuses a registered spec whose lane is not listed here or that is
+# quarantined; probe results under state_dir/models/ feed the same refusal
+# (agentflow_models.compat), and a recorded probe failure gates a spec even
+# when it has no row here — the registry ships no opinion for unknown specs,
+# but the probe's evidence stands on its own.
+#
+# Per-install model CHOICE stays in agentflow.toml's [agents] table; this file
+# never decides what an install picks, only what a picked spec is allowed to
+# carry. Quarantine never edits agentflow.toml either.
+
+[[model]]
+name = "swe-2-medium"
+provider = "devin"
+lanes = ["free", "cheap"]
+
+[[model]]
+name = "swe-2-high"
+provider = "devin"
+lanes = ["free", "cheap", "strong"]
+
+[[model]]
+name = "swe-2-max"
+provider = "devin"
+lanes = ["strong"]
+
+[[model]]
+name = "haiku"
+provider = "anthropic"
+lanes = ["cheap"]
+
+[[model]]
+name = "sonnet"
+provider = "anthropic"
+lanes = ["cheap", "strong"]
+
+[[model]]
+name = "opus"
+provider = "anthropic"
+lanes = ["strong"]

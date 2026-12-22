@@ -1,0 +1,9 @@
+kind: agent
+name: verifier
+persona: verifier
+description: "Checks a run's report against its evidence: PASS or FLAG with issues, as verifier_json."
+prompt: verifier-identity
+model: cheap
+runs_on: [devin, claude, agentflow, agy, opencode]
+output: verifier_json
+loop: {max_minutes: 5}

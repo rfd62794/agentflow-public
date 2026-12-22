@@ -1,0 +1,9 @@
+kind: agent
+name: summarizer
+persona: summarizer
+description: "Summarizes a log or a document into a short markdown note. Cheap lane, 5 minutes."
+prompt: summarizer-identity
+model: cheap
+runs_on: [devin, claude, agentflow, agy, opencode]
+output: markdown_note
+loop: {max_minutes: 5}

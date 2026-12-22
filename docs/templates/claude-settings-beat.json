@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git fetch:*)",
+      "Bash(git status:*)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(git worktree list:*)",
+      "Bash(gh pr view:*)",
+      "Bash(gh pr list:*)",
+      "Bash(uv run agentflow mailbox read:*)",
+      "Bash(uv run agentflow lint:*)",
+      "Bash(uv run agentflow power)",
+      "Bash(uv run agentflow doctor:*)",
+      "Bash(uv run agentflow beat-digest)",
+      "Bash(uv run agentflow beat-report)",
+      "Bash(uv run agentflow wake check)",
+      "Bash(uv run agentflow overseer status)",
+      "Bash(date:*)",
+      "mcp__directive-queue__mailbox_read",
+      "mcp__directive-queue__swarm_status",
+      "mcp__directive-queue__runs",
+      "mcp__directive-queue__doctor",
+      "mcp__directive-queue__whoami",
+      "mcp__directive-queue__list_pending_directives",
+      "mcp__directive-queue__get_directive_status"
+    ]
+  }
+}

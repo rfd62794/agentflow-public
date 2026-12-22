@@ -1,0 +1,23 @@
+kind: agent
+name: claude
+description: "The front-door Claude employee: provider CLI launch shape, credential names, model policy and lanes."
+prompt: overseer-triage
+model: strong
+persona: overseer
+runs_on: [claude]
+cli:
+  - "{cli}"
+  - "--permission-mode"
+  - "{permission_mode}"
+  - "--model"
+  - "{model}"
+  - "{prompt}"
+env: [ANTHROPIC_API_KEY]
+key_var: ANTHROPIC_API_KEY
+model_policy:
+  router: claude-lanes
+  lane: default
+  fallback: provider-default
+skill: claude-loop
+lanes: [queue, judgment, mail, verify]
+sandbox_profile: auto

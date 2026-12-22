@@ -1,0 +1,25 @@
+# The Smart Context Manager's step-needs table (Context_Budget_Directive 1b).
+#
+# Every item the harness can put in front of a model carries exactly one tag:
+# directive, floor, trajectory, test_output, decision, mail, queue, note.
+# A step kind's `needs` lists the tags its context is assembled from - nothing
+# untagged rides along. `cold` names a tag the step fetches only when it
+# explicitly asks (files, SQLite, old mail), never what rides in by default.
+#
+# agentflow_loop.context reads this file; the built-in defaults below match it
+# so a missing file degrades to this table, not to a crash.
+
+[build]
+needs = ["directive", "floor", "trajectory"]
+cold = ["note"]
+
+[verify]
+needs = ["floor", "test_output"]
+cold = ["trajectory"]
+
+[beat]
+needs = ["mail", "queue", "decision"]
+
+[review]
+needs = ["directive", "test_output", "decision"]
+cold = ["mail"]

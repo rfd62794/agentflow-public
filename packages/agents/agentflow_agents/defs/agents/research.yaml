@@ -1,0 +1,9 @@
+kind: agent
+name: research
+persona: researcher
+description: "Researches a question in the repo and returns findings as a markdown note (the spec's researcher type)."
+prompt: research-identity
+model: cheap
+runs_on: [devin, claude, agentflow, agy, opencode]
+output: markdown_note
+loop: {max_minutes: 5}

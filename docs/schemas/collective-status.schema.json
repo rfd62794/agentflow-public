@@ -1,0 +1,681 @@
+{
+  "$defs": {
+    "CapacityBlock": {
+      "description": "Numbers and lane names only (capacity-sharing spec C2) - the model must never grow a\npath or repo-name field.",
+      "properties": {
+        "accepts": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Accepts",
+          "type": "array"
+        },
+        "agents_max": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Agents Max"
+        },
+        "agents_running": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Agents Running"
+        },
+        "budget_headroom": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Budget Headroom"
+        },
+        "busy_until": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Busy Until"
+        },
+        "free_ram_mb": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Free Ram Mb"
+        },
+        "min_free_ram_mb": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min Free Ram Mb"
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Notes"
+        }
+      },
+      "title": "CapacityBlock",
+      "type": "object"
+    },
+    "ConfigBlock": {
+      "description": "The published install-knob block (docs/schemas/install-knob-matrix.json):\nmatrix_version plus one entry per declared knob - a scalar for\npublish:\"value\" knobs, \"sha256:<first 12>\" for digests, null when a key\ncould not resolve. Raw agentflow.toml values never appear in `knobs`.",
+      "properties": {
+        "knobs": {
+          "additionalProperties": true,
+          "default": {},
+          "title": "Knobs",
+          "type": "object"
+        },
+        "matrix_version": {
+          "default": "",
+          "title": "Matrix Version",
+          "type": "string"
+        }
+      },
+      "title": "ConfigBlock",
+      "type": "object"
+    },
+    "FocusBlock": {
+      "properties": {
+        "level": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Level"
+        },
+        "project": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Project"
+        },
+        "set_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Set By"
+        },
+        "until": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Until"
+        }
+      },
+      "title": "FocusBlock",
+      "type": "object"
+    },
+    "IdentityBlock": {
+      "properties": {
+        "fingerprint": {
+          "title": "Fingerprint",
+          "type": "string"
+        },
+        "pub": {
+          "title": "Pub",
+          "type": "string"
+        }
+      },
+      "required": [
+        "pub",
+        "fingerprint"
+      ],
+      "title": "IdentityBlock",
+      "type": "object"
+    },
+    "PowerBlock": {
+      "properties": {
+        "beat_minutes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Beat Minutes"
+        },
+        "effective": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Effective"
+        },
+        "mode": {
+          "default": "normal",
+          "title": "Mode",
+          "type": "string"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "set_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Set By"
+        },
+        "until": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Until"
+        }
+      },
+      "title": "PowerBlock",
+      "type": "object"
+    },
+    "QueueBlock": {
+      "properties": {
+        "agentflow": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "default": {},
+          "title": "Agentflow",
+          "type": "object"
+        },
+        "other": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "default": {},
+          "title": "Other",
+          "type": "object"
+        }
+      },
+      "title": "QueueBlock",
+      "type": "object"
+    },
+    "ResourceCostBlock": {
+      "description": "One agent kind's measured cost in the resources block's `typical` map:\nthe p90s the sampler priced plus how many runs they cover and whether\nadmission would use them (min_samples met) or the flat guesses.",
+      "properties": {
+        "n": {
+          "default": 0,
+          "title": "N",
+          "type": "integer"
+        },
+        "peak_cpu": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Peak Cpu"
+        },
+        "peak_mb": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Peak Mb"
+        },
+        "source": {
+          "default": "flat guess",
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "title": "ResourceCostBlock",
+      "type": "object"
+    },
+    "ResourcesBlock": {
+      "description": "Per-agent live samples plus per-kind typical costs\n(Agent_Resource_Tracking item 4). Live docs carry whatever keys the\nsampler wrote, so `agents` stays a free-form map of dicts.",
+      "properties": {
+        "agents": {
+          "additionalProperties": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "default": {},
+          "title": "Agents",
+          "type": "object"
+        },
+        "typical": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ResourceCostBlock"
+          },
+          "default": {},
+          "title": "Typical",
+          "type": "object"
+        }
+      },
+      "title": "ResourcesBlock",
+      "type": "object"
+    },
+    "RunRecord": {
+      "description": "collective.py publishes {\"repo\", \"file\", \"since\", \"agent\", \"lane\", \"model\"}.\n\"directive\"/\"pid\" (the names this model was specified with) stay optional so\neither shape validates.",
+      "properties": {
+        "agent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Agent"
+        },
+        "directive": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Directive"
+        },
+        "file": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "File"
+        },
+        "lane": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lane"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model"
+        },
+        "pid": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pid"
+        },
+        "repo": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Repo"
+        },
+        "since": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Since"
+        }
+      },
+      "title": "RunRecord",
+      "type": "object"
+    },
+    "RunsBlock": {
+      "properties": {
+        "agentflow": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/RunRecord"
+          },
+          "title": "Agentflow",
+          "type": "array"
+        },
+        "other_count": {
+          "default": 0,
+          "title": "Other Count",
+          "type": "integer"
+        }
+      },
+      "title": "RunsBlock",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "behind": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Behind"
+    },
+    "budget": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Budget",
+      "type": "array"
+    },
+    "capacity": {
+      "$ref": "#/$defs/CapacityBlock",
+      "default": {
+        "accepts": [],
+        "agents_max": null,
+        "agents_running": null,
+        "budget_headroom": null,
+        "busy_until": null,
+        "free_ram_mb": null,
+        "min_free_ram_mb": null,
+        "notes": null
+      }
+    },
+    "config": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ConfigBlock"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "focus": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FocusBlock"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "head": {
+      "default": "",
+      "title": "Head",
+      "type": "string"
+    },
+    "identity": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/IdentityBlock"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "inflight": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Inflight",
+      "type": "array"
+    },
+    "install": {
+      "title": "Install",
+      "type": "string"
+    },
+    "label": {
+      "title": "Label",
+      "type": "string"
+    },
+    "last_error": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Last Error"
+    },
+    "pending": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Pending"
+    },
+    "power": {
+      "$ref": "#/$defs/PowerBlock",
+      "default": {
+        "beat_minutes": null,
+        "effective": null,
+        "mode": "normal",
+        "reason": null,
+        "set_by": null,
+        "until": null
+      }
+    },
+    "pulse": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "default": {},
+      "title": "Pulse",
+      "type": "object"
+    },
+    "queue": {
+      "$ref": "#/$defs/QueueBlock",
+      "default": {
+        "agentflow": {},
+        "other": {}
+      }
+    },
+    "resources": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ResourcesBlock"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "runs": {
+      "$ref": "#/$defs/RunsBlock",
+      "default": {
+        "agentflow": [],
+        "other_count": 0
+      }
+    },
+    "schema_version": {
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "servers": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "default": {},
+      "title": "Servers",
+      "type": "object"
+    },
+    "updated_at": {
+      "title": "Updated At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "install",
+    "label",
+    "updated_at"
+  ],
+  "title": "StatusDocument",
+  "type": "object"
+}

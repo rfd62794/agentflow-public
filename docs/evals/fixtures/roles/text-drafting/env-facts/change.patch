@@ -1,0 +1,118 @@
+diff --git a/packages/loop/agentflow_loop/eval_run.py b/packages/loop/agentflow_loop/eval_run.py
+index 13f0b2c2..b29e94b7 100644
+--- a/packages/loop/agentflow_loop/eval_run.py
++++ b/packages/loop/agentflow_loop/eval_run.py
+@@ -35,7 +35,7 @@ from datetime import datetime
+ from pathlib import Path
+ 
+ from agentflow_loop import eval_cost, eval_tasks, verify
+-from directive_queue_mcp.runner import NO_SERVERS_RULE, PROBE_RULE
++from directive_queue_mcp.runner import ENVIRONMENT_FACTS, NO_SERVERS_RULE, PROBE_RULE
+ 
+ EVALS_FILE = "evals.jsonl"
+ DEFAULT_TIMEOUT_MINUTES = 60.0
+@@ -46,7 +46,7 @@ PREAMBLE = (
+     "from. Do the task below in this directory. Run the repo's own tests as you work. Commit "
+     "your work with plain single-line `git commit -m` messages. There is no remote: do not "
+     "push, and do not look for one. Stop when the task is done. "
+-    + NO_SERVERS_RULE + " " + PROBE_RULE + " "
++    + NO_SERVERS_RULE + " " + ENVIRONMENT_FACTS + " " + PROBE_RULE + " "
+     "There is no directive queue in this checkout: if a command is refused, stop; do not "
+     "look for the queue tools or another route.\n\n---\n\n")
+ 
+diff --git a/packages/loop/tests_loop/test_eval_run.py b/packages/loop/tests_loop/test_eval_run.py
+index 90fc3ba4..c80c7ba8 100644
+--- a/packages/loop/tests_loop/test_eval_run.py
++++ b/packages/loop/tests_loop/test_eval_run.py
+@@ -15,9 +15,26 @@ from agentflow_loop import eval_cost
+ from agentflow_loop import eval_run as er
+ from agentflow_loop import eval_tasks as et
+ from agentflow_loop import verify
++from directive_queue_mcp.runner import ENVIRONMENT_FACTS, PROBE_RULE
+ from tests_loop.test_eval_tasks import CMD, make_repo
+ 
+ 
++def test_preamble_has_environment_facts_before_probe_rule():
++    """ENVIRONMENT_FACTS must come before PROBE_RULE in the eval PREAMBLE so Devin knows
++    the environment is ready and should not probe with interpreter one-liners."""
++    preamble = er.PREAMBLE
++    # ENVIRONMENT_FACTS content checks
++    assert "The environment is ready" in preamble
++    assert "already installed in this worktree" in preamble
++    assert "Don't check versions or installed packages" in preamble
++    assert "uv run python --version" in preamble
++    # Order check: ENVIRONMENT_FACTS comes before PROBE_RULE
++    env_facts_idx = preamble.find("The environment is ready")
++    probe_rule_idx = preamble.find("READ FIRST - the #1 cause of a dead run")
++    assert env_facts_idx > 0 and probe_rule_idx > 0
++    assert env_facts_idx < probe_rule_idx
++
++
+ class Proc:
+     def __init__(self, code=0):
+         self.code = code
+diff --git a/packages/queue/directive_queue_mcp/runner.py b/packages/queue/directive_queue_mcp/runner.py
+index d0fb51d0..4bbc4c8f 100644
+--- a/packages/queue/directive_queue_mcp/runner.py
++++ b/packages/queue/directive_queue_mcp/runner.py
+@@ -87,6 +87,15 @@ NO_SERVERS_RULE = (
+ #: narrow row count. Both have a pipe-free equivalent, so the bad/good pair leads the rule instead
+ #: of trailing after a paragraph of other guidance - the existing compound-command sentence below
+ #: was already in the prompt and still got missed live (see NO_SERVERS_RULE's own history).
++
++ENVIRONMENT_FACTS = (
++    "The environment is ready: the repo's Python (3.12, via uv) and every dependency in its lock file "
++    "are already installed in this worktree. Don't check versions or installed packages (no `pip show`, "
++    "`pip list`, `python -c`, or `import x; print(x.__version__)`). They are refused, and the run ends. "
++    "If you truly need to confirm the toolchain, the ONE allowed check is `uv run python --version`. "
++    "Otherwise start the directive's work."
++)
++
+ PROBE_RULE = (
+     "READ FIRST - the #1 cause of a dead run is a shell command with a pipe, &&, ;, or "
+     "( )/quotes hiding one of those: the compound-command detector refuses it and a headless "
+@@ -220,6 +229,7 @@ def build_prompt(directive_path: Path, repo: str, filename: str, branch: str | N
+             f"Commit your work to {branch} with clear messages; never merge, rebase onto, or push to the default branch.",
+             ONE_COMMAND_RULE,
+             NO_SERVERS_RULE,
++            ENVIRONMENT_FACTS,
+             PROBE_RULE,
+             TEST_RUNNER_RULE,
+             SUBTASKS_RULE,
+diff --git a/packages/queue/tests_queue/test_runner.py b/packages/queue/tests_queue/test_runner.py
+index b03a73f3..e7c67d5b 100644
+--- a/packages/queue/tests_queue/test_runner.py
++++ b/packages/queue/tests_queue/test_runner.py
+@@ -104,6 +104,32 @@ def test_prompt_without_depends_on_is_unchanged(tmp_path):
+     assert "confirmed merged" not in explicit
+ 
+ 
++def test_prompt_has_environment_facts_before_probe_rule(tmp_path):
++    """ENVIRONMENT_FACTS must come before PROBE_RULE so Devin knows the environment
++    is ready and should not probe with interpreter one-liners."""
++    prompt = runner.build_prompt(tmp_path / "d.md", "DemoRepo", "d.md", "directive/demo-d",
++                                 tmp_path / "wt")
++    assert "\n" not in prompt
++    # ENVIRONMENT_FACTS content checks
++    assert "The environment is ready" in prompt
++    assert "already installed in this worktree" in prompt
++    assert "Don't check versions or installed packages" in prompt
++    assert "uv run python --version" in prompt
++    # Order check: ENVIRONMENT_FACTS comes before PROBE_RULE
++    env_facts_idx = prompt.find("The environment is ready")
++    probe_rule_idx = prompt.find("READ FIRST - the #1 cause of a dead run")
++    assert env_facts_idx > 0 and probe_rule_idx > 0
++    assert env_facts_idx < probe_rule_idx
++
++
++def test_tobor_prompt_has_no_environment_facts(tmp_path):
++    """Tobor (OpenClaw) does not get branch rules, so ENVIRONMENT_FACTS (a branch-time
++    rule) must not be in its prompt."""
++    prompt = runner.build_prompt(tmp_path / "d.md", "DemoRepo", "d.md", None, tmp_path)
++    assert "branch" not in prompt.lower()
++    assert "The environment is ready" not in prompt
++
++
+ def test_claude_command(tmp_path):
+     cmd = runner.build_command("claude", "C:/bin/claude.exe", "do it", tmp_path / "m.json")
+     assert cmd[:3] == ["C:/bin/claude.exe", "-p", "do it"]

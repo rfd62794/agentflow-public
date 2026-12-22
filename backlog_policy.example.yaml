@@ -1,0 +1,62 @@
+# AgentFlow backlog policy - the install's standing approval for auto-dispatch.
+#
+# Where it lives: <state_dir>/backlog_policy.yaml by default, or any path named by
+# `[install] backlog_policy` in agentflow.toml (an install may keep it in a tracked
+# repo instead). Copy this file there and edit it per install.
+#
+# The file IS the approval (packages/loop/agentflow_loop/backlog.py): each tick may
+# dispatch a finding only when an `authorised` entry matches BOTH the finding's kind
+# and its repo. A missing or malformed file parses to an empty policy - it
+# authorises nothing and auto-dispatch stays off, never open.
+#
+# Kinds the finders can produce: untested-module, missing-readme, missing-roadmap,
+# missing-direction, todo-marker, failing-test, skipped-test, coverage-below-target.
+# `missing-direction` always lands assigned to `robert` (a question sheet, never
+# dispatched) even when listed here.
+
+# Repo folder names under [install].workspace the finders may scan. Protected repos
+# are removed by the tick even if listed here - listing one is a no-op, but keep
+# them out anyway.
+repos: []
+
+# The approvals. Order is priority order: when several findings are eligible the
+# generator picks the one whose kind appears first. Each entry:
+authorised: []
+# - kind: untested-module        # one of the finding kinds above
+#   repos: [SomeRepo]            # folder names; also needs to be in `repos` to be scanned
+#   max_files: 2                 # optional; caps the files a generated directive may touch
+#   why: >-                      # optional; quoted verbatim into the directive's
+#     Modules sit untested while their neighbours are covered.   # "why this exists"
+
+# Rate limits on auto-dispatch (all optional; defaults shown).
+budget:
+  max_auto_dispatch_per_day: 12      # daily cap - a finder reporting 400 findings
+                                     # cannot spend a night on them
+  max_open_auto_runs: 2              # auto-dispatched runs open at once
+  min_minutes_between_dispatch: 20   # gap between auto dispatches
+
+# The breaker: N consecutive auto-run failures pause auto-dispatch entirely for
+# pause_hours - the limit that matters, because a broken generator makes failures
+# faster than work.
+circuit_breaker:
+  consecutive_failures_before_pause: 3
+  pause_hours: 12
+
+# The quality floor (docs/PRIORITIES.md): the failing-test / skipped-test /
+# coverage-below-target finders only measure repos whose commands are declared in
+# `checks`. A repo with no `suite` command simply never produces those findings.
+quality:
+  floor:                     # counts at or below this are not findings
+    failed: 0
+    skipped: 0
+  coverage:                  # percent targets per repo; `default` covers the rest
+    default: 60
+    # SomeRepo: 80
+  measure_every_days: 7      # coverage is measured at most this often (cached)
+  checks:
+    # Register a repo with `agentflow repo add <name> --suite "<cmd>"` - it merges
+    # the repos entry and this checks.<name>.suite row without clobbering the rest
+    # of the file, and refuses a manifest with no suite. Hand-edited equivalent:
+    # SomeRepo:
+    #   suite: "uv run pytest -q"              # the repo's own test command
+    #   coverage: "uv run pytest --cov --cov-report=json:.coverage.json"

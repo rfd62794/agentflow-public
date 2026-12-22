@@ -1,0 +1,40 @@
+#!/bin/sh
+# AgentFlow live-checkout guard: the checkout this is installed in stays on main.
+# Installed by `agentflow hooks guard --repo <checkout>` (or `agentflow hooks
+# install`) into <checkout>/.githooks/ and made active by core.hooksPath
+# (docs/templates/githooks/README.md).
+#
+# Git runs this once per ref transaction; a non-zero exit in the `prepared`
+# phase aborts the whole update. A HEAD symref switch (checkout/switch) arrives
+# on stdin as `<old> ref:refs/heads/<branch> HEAD`, so refusing any `ref:` HEAD
+# target but main/master keeps the live checkout on main. The
+# --git-dir == --git-common-dir test limits the guard to the primary worktree:
+# linked worktrees live on their own branches. `git worktree add` writes the new
+# worktree's HEAD from the primary's process while that worktree's `locked`
+# file still says `initializing`, so a fresh one is let through. The escape is
+# bounded: a lock older than ten minutes is wreckage from a dead add, not a live
+# creation, and must not disarm the guard. Detached HEADs (rebase, bisect) carry
+# a sha, not `ref:`, and pass. AGENTFLOW_ALLOW_LIVE_BRANCH bypasses the guard
+# entirely - never set it unless Robert says so.
+[ "$1" = prepared ] || exit 0
+common=$(git rev-parse --git-common-dir); gd=$(git rev-parse --git-dir)
+[ "$(cd "$gd" && pwd -P)" = "$(cd "$common" && pwd -P)" ] || exit 0
+[ -n "$AGENTFLOW_ALLOW_LIVE_BRANCH" ] && exit 0
+LOCK_FRESH_SECONDS=600
+lock_is_fresh() {
+  f=$1
+  [ -f "$f" ] || return 1
+  grep -q "initializing" "$f" 2>/dev/null || return 1
+  mtime=$(stat -c %Y "$f" 2>/dev/null) || mtime=$(stat -f %m "$f" 2>/dev/null) || return 1
+  now=$(date +%s) || return 1
+  [ "$mtime" -gt 0 ] 2>/dev/null || return 1
+  [ $((now - mtime)) -lt "$LOCK_FRESH_SECONDS" ]
+}
+for f in "$common"/worktrees/*/locked; do lock_is_fresh "$f" && exit 0; done
+while read old new ref; do
+  [ "$ref" = HEAD ] || continue
+  case "$new" in ref:refs/heads/main|ref:refs/heads/master) ;; ref:*)
+    echo "AgentFlow: the live checkout stays on main. Work in a worktree:" >&2
+    echo "  git worktree add C:/Github/.worktrees/<Repo>--<branch> -b <branch> origin/main" >&2
+    exit 1;; esac
+done; exit 0

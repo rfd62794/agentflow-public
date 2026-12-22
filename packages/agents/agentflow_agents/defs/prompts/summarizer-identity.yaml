@@ -1,0 +1,5 @@
+kind: prompt
+name: summarizer-identity
+role: system
+description: "The summarizer specialist's identity and output contract (OpenClaw IDENTITY.md style)."
+body_ref: ../summarizer.md

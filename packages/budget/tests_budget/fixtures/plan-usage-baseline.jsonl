@@ -1,0 +1,4 @@
+{"ts": "2026-10-10T18:02:52.886269-04:00", "session_id": "5f16e869-a1", "model": "claude-fable-5-1", "five_hour": {"pct": 0, "resets_at": 1791687600}, "seven_day": {"pct": 25, "resets_at": 1792238400}}
+{"ts": "2026-10-10T20:30:00.000000-04:00", "session_id": "5f16e869-a1", "model": "claude-fable-5-1", "five_hour": {"pct": 30, "resets_at": 1791687600}, "seven_day": {"pct": 41, "resets_at": 1792238400}}
+{"ts": "2026-10-11T00:15:00.000000-04:00", "session_id": "9c22bb44-01", "model": "claude-sonnet-5-5", "five_hour": {"pct": 2, "resets_at": 1791723600}, "seven_day": {"pct": 41, "resets_at": 1792238400}}
+{"ts": "2026-10-11T05:54:06.759139-04:00", "session_id": "5f16e869-b2", "model": "claude-sonnet-5-5", "five_hour": {"pct": 36, "resets_at": 1791723600}, "seven_day": {"pct": 56, "resets_at": 1792238400}}

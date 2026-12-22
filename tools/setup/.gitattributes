@@ -1,0 +1,3 @@
+# The dry-run golden file is compared byte-for-byte; pin LF so autocrlf
+# never rewrites it on checkout.
+testdata/*.golden text eol=lf

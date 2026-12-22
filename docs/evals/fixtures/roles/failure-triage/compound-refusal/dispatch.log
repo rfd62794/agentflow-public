@@ -1,0 +1,4 @@
+00:18:02 devin: Let me survey the overseer prompt files.
+00:18:03 exec: cd packages/loop && grep -rn "overseer" agentflow_loop/*.py | head -20
+00:18:03 harness: compound command refused (pipe or && detected); one plain command per call
+00:18:04 devin: session ended

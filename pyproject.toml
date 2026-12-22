@@ -1,0 +1,65 @@
+[project]
+name = "agentflow-workspace"
+version = "0.0.0"
+description = "AgentFlow workspace root; the code lives in packages/*"
+requires-python = ">=3.12,<3.13"
+dependencies = ["directive-queue-mcp", "devin-cli-mcp", "agentflow-loop", "agentflow-board", "agentflow-chat", "agentflow-web", "agentflow-budget", "agentflow-agents", "agentflow-models", "agentflow-free", "agentflow-core", "agentflow-memory"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pytest-timeout>=2.3",
+    "pytest-xdist>=3.8.0",
+    "anyio>=4",
+    "python-hcl2==8.2.0",
+    "pytest-split==0.11.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+directive-queue-mcp = { workspace = true }
+devin-cli-mcp = { workspace = true }
+agentflow-loop = { workspace = true }
+agentflow-board = { workspace = true }
+agentflow-chat = { workspace = true }
+agentflow-web = { workspace = true }
+agentflow-budget = { workspace = true }
+agentflow-agents = { workspace = true }
+agentflow-models = { workspace = true }
+agentflow-free = { workspace = true }
+agentflow-core = { workspace = true }
+agentflow-memory = { workspace = true }
+
+[tool.uv.workspace]
+members = ["packages/*"]
+# packages/vscode is the Node/TypeScript extension - its own package.json, not a
+# uv member and not pytest-collected (Ide_Extension_Phase1_Directive). Without
+# this exclude the members glob claims it and `uv run` fails with
+# "Workspace member packages/vscode is missing a pyproject.toml".
+exclude = ["packages/vscode"]
+
+[tool.pytest.ini_options]
+testpaths = ["packages/queue/tests_queue", "packages/devin/tests_devin", "packages/loop/tests_loop", "packages/board/tests_board", "packages/chat/tests_chat", "packages/web/tests_web", "packages/budget/tests_budget", "packages/agents/tests_agents", "packages/models/tests_models", "packages/free/tests_free", "packages/core/tests_core", "packages/memory/tests_memory"]
+# `-p anyio`, `-p xdist` and `-p timeout` load those plugins explicitly for environments
+# that set PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 (Robert's own laptop, at the User env level) -
+# where autoload is on they resolve the already-registered entry point and no-op. Without
+# `-p xdist` here, a `-n` flag added under autoload-disabled would die with "unrecognized
+# arguments: -n" since the plugin never registers to parse it. `-m "not embeddings_real
+# and not workspace_live"` keeps packages/memory's opt-in real-model tests and
+# packages/queue's opt-in live-workspace tests deselected (not skipped) in the
+# default suite.
+addopts = '-p anyio -p xdist -p timeout -m "not embeddings_real and not workspace_live"'
+# Per-test ceiling, not a budget: ~10x the slowest legitimate test observed
+# (tests_queue's test_reuse_merges_a_far_behind_clean_base_in at ~30s before its
+# fast-import fix; test_doctor's capability print at ~27s), so a genuinely hung
+# test FAILS at the 5-minute mark instead of stalling the verify lane forever.
+# A test needing longer marks itself @pytest.mark.timeout(N).
+timeout = 300
+markers = [
+    "embeddings_real: tests that load the real nomic-embed-text model (needs the `embeddings` extra and a local HF cache); deselected by default — run them with `uv run --extra embeddings pytest -m embeddings_real packages/memory`",
+    "workspace_live: tests that run the workspace lane over the install's real C:/Github (excluded-shape inventory, sweep, enrollment artifacts); deselected by default — run them with `uv run pytest -m workspace_live packages/queue/tests_queue/test_workspace_live.py`",
+    "real_helpers: run the real background-helper launches instead of the recording stubs (the leak detector still runs)",
+    "windows_only: needs a Windows primitive (Win32 API, junction, powershell, creationflags); runs on Windows, skipped with a `windows-only:` reason elsewhere",
+]

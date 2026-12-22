@@ -1,0 +1,6 @@
+kind: pipeline
+name: specialist-lane
+description: "The specialist lane: check a finished run's report against its log."
+steps:
+  - {id: verify-report, type: verifier, gate: budget, on_flag: hold}
+  - {id: act, human: true, note: "a FLAG is surfaced for a person; PASS needs nothing; an interactive Devin delegate may act through the guarded queue surface, never a dispatched run"}

@@ -1,0 +1,6 @@
+kind: pipeline
+name: dead-run
+description: "A run that died without reporting: say what it was doing and why it stopped, then a person decides."
+steps:
+  - {id: summarize, type: summarizer, gate: budget}
+  - {id: decide, human: true, note: "retry, supersede or unblock - agentflow decisions / queue set with expected_status; an interactive Devin delegate may carry it, never a dispatched run"}

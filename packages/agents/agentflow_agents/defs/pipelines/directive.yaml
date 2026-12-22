@@ -1,0 +1,9 @@
+kind: pipeline
+name: directive
+description: "One directive from approval to merge: built by one agent, checked by a command, reviewed, merged by a person."
+steps:
+  - {id: build, type: builder, gate: approved, note: "its own branch and worktree; never merges"}
+  - {id: check, type: checker, checks: build, takes: branch_pushed, gate: verify, on_fail: "back:build",
+     note: "agentflow verify on the merged tree; retries follow the builder's loop.retries"}
+  - {id: review, type: reviewer, checks: build, on_flag: hold}
+  - {id: merge, human: true, note: "Robert, the standing rule, or interactive Devin through the guarded surface only (agentflow merge --apply then done_if_merged); a dispatched run never merges; protected repos stay human-only"}

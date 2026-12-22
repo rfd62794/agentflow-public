@@ -1,0 +1,55 @@
+{
+  "name": "review_rubric",
+  "mode": "regex",
+  "notes": "Eight readable checks for the synthetic review_task fixture. Every item carries both a regex pattern and keywords so either scoring mode can use the same fixture. Patterns are case-insensitive; licence intentionally accepts the British and American spellings.",
+  "items": [
+    {
+      "id": "cache-key-inputs",
+      "label": "Cache key inputs are incomplete",
+      "pattern": "cache.?key\\s+inputs?",
+      "words": ["cache", "key", "inputs"]
+    },
+    {
+      "id": "build-order-conflict",
+      "label": "Build order conflict",
+      "pattern": "build\\s+order\\s+conflict",
+      "words": ["build", "order", "conflict"]
+    },
+    {
+      "id": "compositor-ownership",
+      "label": "Compositor ownership is ambiguous",
+      "pattern": "compositor\\s+ownership",
+      "words": ["compositor", "ownership"]
+    },
+    {
+      "id": "new-host-profile-file",
+      "label": "New host is a profile file",
+      "pattern": "new\\s+host\\s+is\\s+a\\s+profile\\s+file",
+      "words": ["new", "host", "profile", "file"]
+    },
+    {
+      "id": "atlas-input",
+      "label": "Atlas input is not constrained",
+      "pattern": "atlas\\s+input",
+      "words": ["atlas", "input"]
+    },
+    {
+      "id": "missing-contracts",
+      "label": "Missing contracts at public boundaries",
+      "pattern": "missing\\s+contracts",
+      "words": ["missing", "contracts"]
+    },
+    {
+      "id": "licence-conflict",
+      "label": "Licence conflict in distribution",
+      "pattern": "licen[cs]e\\s+conflict",
+      "words": ["licence", "conflict"]
+    },
+    {
+      "id": "contact-sheet-prerequisite",
+      "label": "Contact-sheet prerequisite is unchecked",
+      "pattern": "contact.?sheet\\s+prerequisite",
+      "words": ["contact", "sheet", "prerequisite"]
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+# Frozen 2026-09-24, refreshed 2026-09-25 against current main. "edge:" = cross-package
+# import not yet allowed; "size:" = source file >= 600 lines (tests_* excluded). Shrink-only:
+# a stale entry fails, an unlisted new one fails.
+edge: agentflow_agents -> agentflow_loop
+edge: agentflow_agents -> directive_queue_mcp
+edge: agentflow_board -> directive_queue_mcp
+edge: agentflow_chat -> agentflow_board
+edge: agentflow_chat -> agentflow_loop
+edge: agentflow_chat -> directive_queue_mcp
+edge: devin_cli_mcp -> directive_queue_mcp
+edge: agentflow_loop -> agentflow_agents
+edge: agentflow_loop -> agentflow_board
+edge: agentflow_loop -> agentflow_budget
+edge: agentflow_loop -> agentflow_chat
+edge: agentflow_loop -> agentflow_free
+edge: agentflow_loop -> agentflow_models
+edge: agentflow_loop -> agentflow_web
+edge: agentflow_loop -> devin_cli_mcp
+edge: agentflow_loop -> directive_queue_mcp
+edge: agentflow_models -> devin_cli_mcp
+edge: directive_queue_mcp -> agentflow_agents
+edge: directive_queue_mcp -> agentflow_budget
+edge: directive_queue_mcp -> agentflow_loop
+edge: directive_queue_mcp -> agentflow_models
+edge: directive_queue_mcp -> devin_cli_mcp
+edge: agentflow_web -> agentflow_board
+edge: agentflow_web -> agentflow_chat
+edge: agentflow_web -> agentflow_loop
+edge: agentflow_web -> directive_queue_mcp
+size: packages/queue/directive_queue_mcp/service.py
+size: packages/queue/directive_queue_mcp/config.py
+size: packages/loop/agentflow_loop/backlog.py
+size: packages/web/agentflow_web/pages.py
+size: packages/loop/agentflow_loop/propel.py
+size: packages/loop/agentflow_loop/kill.py
+size: packages/loop/agentflow_loop/collective_serve.py
+size: packages/queue/directive_queue_mcp/runner.py
+size: packages/loop/agentflow_loop/config.py
+size: packages/loop/agentflow_loop/doctor.py
+size: packages/loop/agentflow_loop/cloud_watch.py
+size: packages/queue/directive_queue_mcp/store.py
+size: packages/budget/agentflow_budget/devin_track.py
+size: packages/loop/agentflow_loop/rfd_publish.py
+size: packages/loop/agentflow_loop/levels.py
+size: packages/loop/agentflow_loop/eval_run.py
+size: packages/loop/agentflow_loop/power.py
+size: packages/loop/agentflow_loop/overseer_driver.py
+size: packages/queue/directive_queue_mcp/sandbox.py
+# TEMP 2026-11-06: safe_merge.py (664) + verify.py (641) crossed 600 in the merge-progress
+# commits; baselined to unblock merges while the split directive lands. The split MUST
+# delete these two entries - test_no_stale_baseline_sizes fails if they remain.
+size: packages/loop/agentflow_loop/safe_merge.py
+size: packages/loop/agentflow_loop/verify.py

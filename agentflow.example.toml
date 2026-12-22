@@ -1,0 +1,339 @@
+# AgentFlow install config. Copy to agentflow.toml (gitignored) and fill in.
+# Identities and settings only - NEVER put a secret, token or key in this file.
+# This file holds only the sections a fresh install needs to pass `agentflow
+# doctor` and run a tick; every opt-in section moved to
+# agentflow.advanced.example.toml and leaves a one-line pointer below.
+
+[install]
+name      = "tower-b"                             # or "personal-laptop"
+workspace = "C:/Github"                              # folder holding the repos agents work in
+state_dir = "%LOCALAPPDATA%/AgentFlow/tower-b"    # MUST be outside every repo
+# backlog_policy = "C:/Github/Somewhere/backlog_policy.yaml"   # optional; default <state_dir>/backlog_policy.yaml
+                               # (schema + comments: backlog_policy.example.yaml)
+# discovery_ignore = ["scratch-folder"]   # optional: extra workspace dirs repo discovery skips
+                               # on top of the built-in shapes (rfd-merge-*, *-backup, _.* prefixed,
+                               # verify-*); doctor's workspace-scratch-dirs finding lists them
+
+[approvers]
+humans = ["robert"]            # only these actors may approve, merge-gate or mark Done
+
+# [queue]        - opt-in: agentflow.advanced.example.toml
+# [identity]     - opt-in: agentflow.advanced.example.toml
+# [dispatch]     - opt-in: agentflow.advanced.example.toml
+#  default_permission_mode = "accept-edits"   # devin --permission-mode a no-needs row gets
+#                                            # (auto|accept-edits|smart|dangerous; anything
+#                                            # else reads as accept-edits). A `## Sandbox
+#                                            # needs` list upgrades a run to smart; dangerous
+#                                            # needs an explicit `permission_mode: dangerous`
+#                                            # bullet with a reason on the row itself.
+#  permission_mode_kill_switch = false        # true forces accept-edits for EVERY dispatch,
+#                                            # declared needs or not - the emergency brake.
+#  [dispatch.escalation]             # cheap-first dispatch, plus one lane up on a real
+                                    # graded miss (Tiered_Dispatch_Escalation_Directive;
+                                    # docs/LANES.md). Fully commented = off.
+#  enabled       = false             # must be true for any of this to do anything
+#  max_tier_ups  = 1                 # lane bumps one directive may take in its life
+#  families      = ["small-fix"]     # eval-ladder family names allowed to tier
+#  require_floor = true              # cheap-start only where evals measured a floor
+# [sandbox]      - opt-in: agentflow.advanced.example.toml
+# [wip]          - opt-in: agentflow.advanced.example.toml
+# [verify]       - opt-in: agentflow.advanced.example.toml
+# [verify.cloud] - opt-in: a linux install may serve the shared verify ledger
+#                as a cloud peer (docs/VERIFY.md). Dark by default: every
+#                key below is its safe default, and an install that sets none
+#                of them changes nothing.
+# serve            = false    # CLOUD install only: it may serve cloud_ok requests.
+# accept           = false    # TOWER only: it may accept a cloud result as evidence.
+# auto             = false    # FILER only: auto-stamp cloud_ok when eligible at filing.
+# repos            = []       # DEFAULT-DENY allowlist; e.g. ["AgentFlow"] - empty serves nothing.
+# peers            = []       # install names whose claims the Tower sweeps / results it may accept.
+# pure_globs       = []       # changed-path classes eligible for linux-only green (empty accepts nothing).
+# deny_globs       = ["docs/verify/*", "conftest.py", "*/conftest.py"]
+# sample_rate      = 0.0      # audit fraction (0.0 fast-track default; >0 samples via HMAC).
+# burn_in_days     = 0        # 0 = active immediately; >0 enforces burn-in + 0.10 floor.
+# slow_wait_min    = 30       # Tower slot wait before a cloud_ok request is cloud-due.
+# orphan_after_min = 45       # a cloud claim with no result after this is orphaned.
+# require_sig      = false    # signed cloud results.
+# [verify.cloud.gcp] - opt-in: the GCP verify VM on demand (agentflow verify cloud
+#                vm-up|vm-status|vm-stop-if-idle|vm-ensure-for-queue;
+#                docs/runbooks/verify-vm-on-demand.md).
+# project  = ""              # the VM's project
+# zone     = ""              # the VM's zone
+# instance = ""              # e.g. "agentflow-verify-1"
+# allow    = []              # DEFAULT-DENY: instance names the helper may start/stop;
+#                            # bcl-* and *emberhold* are refused even when listed.
+# auto_start = false         # true on ONE requester install: every lane pass starts the
+#                            # stopped VM for queued cloud_ok requests (needs
+#                            # [verify.cloud] repos and peers) once the oldest has waited
+#                            # [verify.cloud] slow_wait_min (30 when unset).
+# probe_hours = 6            # a "serve not claiming" hold allows one probe start this often.
+# [free]         - opt-in: agentflow.advanced.example.toml
+# [opencode]                 # OpenCode Go one-shot agent (agentflow_loop.opencode_agent).
+#                            # Every default is closed: empty allowed_repos denies every repo,
+#                            # and enabled stays false until the owner records the documented
+#                            # smoke-test PASS and opts in. The subscription key is never written
+#                            # here or in any shared template; it stays in this install's secrets file.
+# enabled = false            # master switch: true after the recorded smoke-test pass (smoke.json
+#                            # must match the current permission config); "smoke" admits only the
+#                            # OpenCodeSmoke repo, for running the smoke test itself
+# cli = ""                   # optional explicit opencode-cli path; empty resolves it from PATH
+#                            # (the desktop app's CLI is NOT on PATH: it is under
+#                            # %LOCALAPPDATA%\Programs\ai.opencode.desktop\resources\opencode-cli.exe;
+#                            # write the expanded path, the variable is not expanded here)
+# allowed_repos = []         # repo-name allowlist; empty refuses every repo
+# models = ["opencode-go/claude-haiku-5-5"]   # provider/model allowlist (US/EU-hosted only)
+# max_percent = 80           # refuse to start when any usage window is at or above this percent
+# timeout_s = 900            # one process, one timeout (max 3600); no retry loop
+# max_concurrent = 4         # `agentflow opencode drain`: opencode runs live at once
+# lane_policies = ["untested-module"]  # Policy stamps a drain may route to this lane
+
+[repos]
+# Opt-in guard: listed repos are never dispatched and never turned into triggers.
+# No repo is protected by default (2026-10-12) - an install names its own list.
+protected = []
+
+# [repos.canonical_overrides]            # opt-in: which GitHub account holds a repo's copy
+#                                        # of record, when it is not the personal default
+#                                        # (rfd62794). Installs name their remotes
+#                                        # differently, so canonical is matched by account
+#                                        # in the remote URL, never by remote name.
+# SomeCompanyRepo = "some-team"
+
+# [accounts]
+# required = ["claude", "devin"]  # which account checks the accounts-ok gate runs on
+                                 # this install; a Devin-only install lists ["devin"]
+
+[accounts.claude]
+auth_method = "claude.ai"      # the exact authMethod value "claude auth status" prints
+org_id      = ""               # from `claude auth status` -> orgId; required
+api_key_env = ""               # only with auth_method = "api_key": the variable holding the key
+# github    = "<gh login>"     # this account's GitHub login - makes merge_peer_evidence's
+                              # trusted_logins non-empty so peer safe-merge comments
+                              # (and ledger `verifier` identity) count as merge evidence
+
+[accounts.devin]
+team_id = ""                   # from `devin auth status` -> Team ID; required
+# github    = "<gh login>"     # same as above: the login behind `gh auth token` for this
+                              # install's GitHub account
+
+# [review]       - opt-in: agentflow.advanced.example.toml
+
+[plugins]
+notifier = "agentflow_loop.notify:FileNotifier"
+ledger   = "agentflow_loop.ledger:LocalLedger"
+# paths  = ["C:/Github/Portfolio"]   # optional: folders an install keeps its own plug-ins in
+# specialist = "some.module:Class"   # optional advisory lane: ask(kind, text) -> (ok, answer);
+                                    # the install can provide one (e.g. a paid or custom bot),
+                                    # or leave this unset and configure [free] - the native free
+                                    # lane (docs/superpowers/specs/2026-09-24-free-lane.md) is
+                                    # used automatically when [free] is set and no plug-in is.
+                                    # See [specialists] below.
+
+[schedule]
+tick_minutes = 30
+quiet_hours  = "22:00-07:00"   # no notifications in this window (work still runs)
+
+# [pulse]        - opt-in: agentflow.advanced.example.toml
+# [publish]      - opt-in: agentflow.advanced.example.toml
+# [collective]   - opt-in: agentflow.advanced.example.toml
+# [mailbox]      - opt-in: agentflow.advanced.example.toml
+# [mailbox.replication]        # commented-out example; per-install mesh knobs:
+# interval_s = 60              #   seconds between replicator rounds (install-task
+# stale_min  = 30              #   mailbox-replicate runs --every 60); mail-sync goes red
+# spool_dir  = "..."           #   after stale_min with backlog; optional file-drop road
+                               # see agentflow.advanced.example.toml / docs/mailbox-async-mesh.md
+# [memory]       - opt-in: agentflow.advanced.example.toml
+# [tailnet]      - opt-in: agentflow.advanced.example.toml
+
+[limits]
+max_concurrent_agents = 1      # Tower: other services share the box. Laptop: hardware.
+                               # Hard ceiling for the admission gate - raising it lets
+                               # headroom grant more slots, it does not schedule them.
+# agent_ram_gb       = 1.5     # assumed RSS per running agent: free RAM // this = slots.
+                               # Measured 0.7-1.0 GB RSS per Devin run on the laptop 2026-09-24.
+                               # An install that cannot measure RAM fails closed to 1.
+# agent_cpu_pct      = 25      # headroom each extra slot must leave under max_cpu_pct:
+                               # one more agent must keep the box under the ceiling.
+# solo_hours         = ""      # "HH:MM-HH:MM" local: pin the gate to 1 slot inside the
+                               # window (Tower: service hours). Unset = never solo.
+# budget_reserve_minutes = 60  # stop NEW admissions when the agent's budget lane has
+                               # fewer minutes left; a running agent is never killed here.
+# typical_cost_runs = 20       # measured admission costs (resource sampler's
+# typical_cost_min_samples = 5 # resource-runs.jsonl): once an agent kind has this many
+                               # records, admission prices it at the p90 of its last
+                               # typical_cost_runs runs instead of the flat guesses above
+# sample_interval_s   = 15     # seconds between the resource sampler's readings
+max_wakes_per_day     = 12     # pathological-loop backstop, not the real gate
+max_wake_minutes_per_day = 480 # hard daily ceiling AND the bucket's daily refill budget
+                               # (<= [budget] max_minutes_per_day; measured by the [budget]
+                               # devin usage reader plus the tick's own claude headless
+                               # ledger, <state_dir>/wake-minutes.jsonl). Without a [budget]
+                               # section minutes are not measured and only the count
+                               # applies. 0 disables the minutes ceiling.
+# wake_burst_minutes  = 180    # token-bucket capacity: burst allowance before pacing kicks
+                               # in. Unset = a bucket as big as the day, which degenerates to
+                               # the flat daily cliff (opt-out).
+# wake_cost_minutes   = 20     # fixed charge per admitted wake (triggers carry no estimate)
+wake_reserve_minutes  = 60     # the last slice of the pool - daily remaining OR bucket - is
+                               # for non-auto wakes only: Auto_* (backlog-generated) work
+                               # yields so sanctioned review/triage keeps its follow-through
+# wake_pool           = "devin"  # which measured pool the wake-minute cap + reserve
+                               # track: "devin" = devin dispatch minutes plus the
+                               # claude wake ledger (the default, unchanged);
+                               # "claude" = the headless wake ledger alone
+                               # (<state_dir>/wake-minutes.jsonl); "either" = the
+                               # tighter of the two pools gates. Tower (Claude Pro):
+                               # "claude" - the 5-hour window is what empties.
+                               # Laptop (Claude Max, weak hardware): "devin"/"either".
+min_free_ram_gb       = 4      # skip the tick below this
+# lane_block_dry_run  = true   # provider limit seen on a dead run: only record it and log
+                               # "would block <lane> until ...". false holds that lane's
+                               # dispatches until the reset (devin:free, devin:paid, claude).
+# lane_default_backoff_min = 30  # block when the provider's reset text does not parse
+# lane_backoff_cap_min = 360     # no parsed reset blocks longer than this
+
+# [cli]          - opt-in: agentflow.advanced.example.toml
+# [features]     - opt-in: agentflow.advanced.example.toml
+# [board]        - opt-in: agentflow.advanced.example.toml
+# [audit]        - opt-in: agentflow.advanced.example.toml
+# [kill]         - opt-in: agentflow.advanced.example.toml
+# [janitor]      - opt-in: agentflow.advanced.example.toml
+# [verify_lane]  - opt-in: agentflow.advanced.example.toml
+#                (an install that should serve only some repos pins them with
+#                 `repos` - e.g. repos = ["PokeAgent"]; documented there)
+# [chat]         - opt-in: agentflow.advanced.example.toml
+# [web]          - opt-in: agentflow.advanced.example.toml
+
+[budget]                       # budget tracking (docs/superpowers/specs/2026-09-23-plan-limit-tracking.md);
+                               # absent or present, the ceilings below apply by default - only
+                               # `enabled = false` turns gating off
+claude_reserve     = 0.7       # unattended Claude runs pause at ~70% of the current 5-hour window
+                               # (official status-line % when a plan-usage.jsonl snapshot is <30 min old,
+                               # else the transcript estimate)
+max_runs_per_day    = 50       # Devin ceilings; leave any out for no ceiling (Robert
+max_minutes_per_day = 1500     # 2026-09-24: start at 50 runs; minutes keep 30 per run)
+# every other [budget] opt-in (the `enabled` switch, weekly/opus ceilings, the
+# Devin quota + credit gates, per-actor budgets) -
+# agentflow.advanced.example.toml under the [budget] opt-ins heading
+
+# [economics]    - opt-in: agentflow.advanced.example.toml
+# [eval]         - opt-in: agentflow.advanced.example.toml
+# [harness]      - opt-in: agentflow.advanced.example.toml
+#  heavy_min_free_ram_gb = 4.0   # free RAM a heavy start needs (a verify suite
+#                               # or a Devin launch); below it the start waits.
+#                               # The mode floor still wins when it is higher -
+#                               # lowering the lane floor on a small machine
+#                               # means lowering this AND [limits]
+#                               # min_free_ram_gb.
+#  heavy_settle_s        = 90    # a Devin launch keeps the heavy lease this long
+#                               # after it starts so its RAM lands before the
+#                               # next heavy start is probed.
+#  heavy_lease_ttl_s     = 7200  # a heavy lease older than this is stale.
+#  harness_repos         = ["AgentFlow"]   # the harness serves external projects
+#                               # first; these repos' rows are held unless a
+#                               # blocker (Priority: urgent) or person-approved.
+# [context]      - opt-in: agentflow.advanced.example.toml
+# [specialists]  - opt-in: agentflow.advanced.example.toml
+# [agents]       - opt-in: agentflow.advanced.example.toml
+# [power]        - opt-in: agentflow.advanced.example.toml
+# [orders]       - opt-in: agentflow.advanced.example.toml
+
+# [profile]                    # opt-in: the whole-machine resource sampler
+#                              # (agentflow_loop.machine_sampler; part A of
+#                              # docs/specs/2026-10-11-machine-resource-profile.md).
+#                              # `agentflow machine-sample --once` works either way;
+#                              # --serve needs enabled = true.
+# enabled = false              # the resident sampler loop's master switch
+# interval_s = 30              # seconds between cycles (floor 10)
+# max_overhead_pct = 1.0       # cycle cost vs interval; over it the interval doubles
+# gpu = false                  # also read nvidia-smi while a game group exists
+# retention_days = 28          # profile/aggregation retention (later directives)
+# admission = false            # headroom-model evidence replaces the gaming
+#                              # overlay's flat numbers when a profiled app runs
+#                              # (agentflow_loop.headroom_admission; never looser
+#                              # than the configured [limits] or the hard bounds)
+# calibrate = false            # context-keyed task-cost calibration for
+#                              # admission's per-kind price
+#                              # (agentflow_loop.task_cost_calibration)
+# [profile.apps]               # per-install exe -> category overrides
+#                              # (game | browser | ide | comms | media | harness | other);
+#                              # keys are lowercase exe base names, never paths
+# "mygame.exe" = "game"
+
+# [hardware]                   # the host health sampler (agentflow_loop.hardware_health;
+#                              # Hardware_Health_Sensors_Directive). Unprivileged
+#                              # Windows built-ins only: board thermal zones, CPU
+#                              # performance, disk health, volume free space, 7-day
+#                              # event counts. Rides the pulse attention level -
+#                              # `agentflow hardware --sample` works either way.
+# enabled = true               # the sampling switch (false = no sampling at all)
+# interval_minutes = 60        # minutes between ledgered samples
+# zone_temp_warn_c = 80        # thermal-zone warn/fail lines in Celsius (board
+# zone_temp_fail_c = 90        # zones - not necessarily the CPU package)
+# free_gb_warn = 50            # per-volume free-space warn/fail lines (GB)
+# free_gb_fail = 20
+# unexpected_shutdowns_warn_7d = 1   # Kernel-Power 41 + EventLog 6008 count in
+#                              # the last 7 days that warns ("unexpected or
+#                              # power-cut" - a deliberate power-off matches too)
+#
+# Device profiles (Hardware_Device_Profiles_Directive): the sampler's lines are
+# really per-class bundles - desktop / laptop / gaming_laptop - detected from
+# the sample's own evidence (a battery answering, nvidia-smi answering, the
+# enclosure's chassis type). Pin device_class only to override detection; every
+# key below is an explicit per-install override that beats the profile value.
+# device_class = "laptop"      # desktop | laptop | gaming_laptop
+# thermal_warn_c = 85          # thermal warn/hot lines (a laptop's 85/90 vs a
+# thermal_hot_c = 90           # desktop's 80/90); also the gpu_thermal lines
+# thermal_hot_sustain_minutes = 5  # sustained-hot window the rest policy reads
+# auto_rest = false            # opt-in: rest to rest_power_mode after a
+#                              # sustained-hot window (enforced by Alerts_And_Rest)
+# rest_power_mode = "low"      # the mode an enabled auto_rest asks for
+# rest_cooldown_minutes = 20   # minimum minutes between rests
+# battery_health_warn_pct = 80 # warn when full-charge/design capacity drops
+#                              # under this (laptop classes; a desktop has none)
+# require_ac_for_full = true   # warn when power mode full/max runs on battery
+# quiet_hours = "22:00-07:00"  # the profile's quiet window (enforced elsewhere)
+# max_concurrent_agents = 2    # profile agent cap (none = no profile cap)
+# route_heavy_verify_to_desktops = true  # prefer desktop peers for heavy verify
+# disk_free_warn_gb = 20       # per-volume free-space lines (a laptop's 20/10
+# disk_free_crit_gb = 10       # vs a desktop's 50/20)
+# gpu_checks = true            # the nvidia-smi gpu_thermal finding
+# long_runs_allowed = false    # whether long runs are admitted (enforced elsewhere)
+#
+# [hardware.rest]              # the rest policy (Hardware_Health_Alerts_And_Rest;
+#                              # agentflow_loop.hardware_alerts). Debounced mail
+#                              # alerts always run; this table is only the
+#                              # action half and is OFF unless enabled or the
+#                              # profile's auto_rest is true. A held fail
+#                              # finding then asks the power authority for the
+#                              # profile's rest_power_mode (default `low`) for
+#                              # rest_hours - dispatch pauses through the mode's
+#                              # own limits; never `paused`, never over a
+#                              # `gaming` mode or a manual setting. A held warn
+#                              # halves the agent ceiling instead.
+# enabled = false              # the opt-in switch ([hardware] auto_rest is the
+#                              # same switch under the profile spelling)
+# rest_hours = 2               # how long one rest lasts (floor 0.25)
+# quiet_hours = ""             # "HH:MM-HH:MM" local (wraps midnight): agent
+#                              # slots pin to 1 inside it; unset = the profile's
+# cooldown_minutes = 20        # minimum minutes between rest writes (default
+#                              # the profile's rest_cooldown_minutes)
+# [wake]                       # the overseer wake gate (docs/OVERSEER.md): `wake check`
+                               # probes the digest's own sources and SKIPs a quiet beat;
+                               # `wake watch` is the optional event watcher whose wake.json
+                               # becomes an extra signal while it is healthy. The other
+                               # knobs live in agentflow.advanced.example.toml.
+# enabled             = true   # default ON since 2026-10-14: a missing key probes - set
+                               # false only for the old always-RUN gate (never SKIPs)
+# probe_budget_s      = 25     # wall clock for the check's parallel network phase
+                               # (gh pr list + git ls-remote across the workspace); over
+                               # budget a source counts as changed, never quiet
+# force_every_min     = 30     # the safety floor: RUN at least this often even when quiet
+# [cloud_agents] - opt-in: agentflow.advanced.example.toml
+
+# [windows]                    # Windows only: background console windows
+# hide_background_consoles = true   # default true. The tick keeps `agentflow console-hider`
+#                              # running: it hides any newly shown console window (plink.exe,
+#                              # node, gcloud ...) whose process ancestry has no interactive
+#                              # terminal (Windows Terminal, a shell started from explorer).
+#                              # Set false to stop it (a running helper exits within a minute).

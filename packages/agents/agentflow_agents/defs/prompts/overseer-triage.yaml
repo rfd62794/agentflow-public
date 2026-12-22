@@ -1,0 +1,5 @@
+kind: prompt
+name: overseer-triage
+role: system
+description: "The overseer beat's standing triage prompt ([pulse] overseer_prompt; docs/overseer_prompt.md)."
+body_ref: ../../../../../docs/overseer_prompt.md

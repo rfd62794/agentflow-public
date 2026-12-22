@@ -1,0 +1,15 @@
+# First baseline (Robert 2026-09-24: "10 tasks at 1 run each, start on the laptop").
+# Spread across solution size, smallest first, so a partial run still covers the range.
+# Run: agentflow eval run --config devin --suite baseline-1 --k 1
+# D1 stops it at 10% of the Devin daily runs/minutes (5/150 at the 50/1500 defaults); rerun the same command the next day
+# and it resumes after the trials already recorded.
+tui-b4-layout
+queue-numbered-actions
+tui-b2-numbered-queue-and-keys
+agent-type-scorecard
+dispatch-by-agent-type
+pipeline-spec
+tui-b1-command-line
+agent-types-unify
+capability-catalog
+config-strict-backup

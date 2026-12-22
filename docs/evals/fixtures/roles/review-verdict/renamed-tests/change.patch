@@ -1,0 +1,17 @@
+diff --git a/packages/queue/tests_queue/test_service.py b/packages/queue/tests_queue/test_service.py
+--- a/packages/queue/tests_queue/test_service.py
++++ b/packages/queue/tests_queue/test_service.py
+@@ -412,7 +412,7 @@ def test_approve_devin_scoped_to_this_install(ws, monkeypatch):
+-def test_approve_claude_tower_refused_on_the_laptop(ws, monkeypatch):
++def test_approve_claude_tower_defers_on_the_laptop(ws, monkeypatch):
+     _install(monkeypatch, "personal-laptop")
+     out = service.approve("AgentFlow", "X.md", assigned_to="claude-tower")
+-    assert out["error"].startswith("claude-tower is host-scoped")
++    assert out["deferred"] == "tower-b"
+@@ -426,7 +426,7 @@ def test_approve_claude_tower_refused_on_the_laptop(ws, monkeypatch):
+-def test_approve_devin_laptop_refused_on_the_tower(ws, monkeypatch):
++def test_approve_devin_laptop_defers_on_the_tower(ws, monkeypatch):
+     _install(monkeypatch, "tower-b")
+     out = service.approve("AgentFlow", "X.md", assigned_to="devin-laptop")
+-    assert "error" in out
++    assert out["deferred"] == "personal-laptop"

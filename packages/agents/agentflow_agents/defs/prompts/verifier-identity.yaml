@@ -1,0 +1,5 @@
+kind: prompt
+name: verifier-identity
+role: system
+description: "The verifier specialist's identity and output contract (OpenClaw IDENTITY.md style)."
+body_ref: ../verifier.md

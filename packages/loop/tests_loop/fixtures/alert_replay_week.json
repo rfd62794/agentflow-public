@@ -1,0 +1,90 @@
+{
+  "comment": "Alert_Triage_P3 s.5 verification: a recorded week of feed alert history - the Sample flapper set (sample_crash_loop flapping all day) and the router missing_config set recurring all week, plus a control alert under threshold. Replay drives alert_triage.run over hourly snapshots; the expected drafts land once each in the runbook owner repos.",
+  "start": "2026-11-02T00:00:00",
+  "step_minutes": 60,
+  "days": 7,
+  "series": [
+    {
+      "name": "Sample sample_crash_loop - the all-day flapper",
+      "alert": {
+        "alert_id": "al-a",
+        "episode_id": "ep-a",
+        "service": "sample-engine",
+        "code": "AUDIT:sample_crash_loop",
+        "instance": "host-1",
+        "severity": "warn",
+        "count": 3,
+        "message": "42 sources",
+        "slack_ts": "1700.1",
+        "slack_channel": "C1"
+      },
+      "episodes": [
+        ["2026-11-02T01:00:00", "2026-11-02T05:00:00"],
+        ["2026-11-02T08:00:00", "2026-11-02T11:00:00"],
+        ["2026-11-02T18:00:00", "2026-11-02T22:00:00"],
+        ["2026-11-03T03:00:00", "2026-11-03T06:00:00"],
+        ["2026-11-03T15:00:00", "2026-11-03T18:00:00"],
+        ["2026-11-04T04:00:00", "2026-11-04T07:00:00"],
+        ["2026-11-04T16:00:00", "2026-11-04T19:00:00"],
+        ["2026-11-05T02:00:00", "2026-11-05T05:00:00"],
+        ["2026-11-05T13:00:00", "2026-11-05T16:00:00"],
+        ["2026-11-06T06:00:00", "2026-11-06T09:00:00"],
+        ["2026-11-06T20:00:00", "2026-11-06T23:00:00"],
+        ["2026-11-07T04:00:00", "2026-11-07T07:00:00"],
+        ["2026-11-07T14:00:00", "2026-11-07T17:00:00"],
+        ["2026-11-08T02:00:00", "2026-11-08T05:00:00"],
+        ["2026-11-08T12:00:00", "2026-11-08T15:00:00"]
+      ]
+    },
+    {
+      "name": "Sample Router missing_config - recurring all week",
+      "alert": {
+        "alert_id": "al-mc",
+        "episode_id": "ep-mc",
+        "service": "sample-router",
+        "code": "missing_config",
+        "instance": "",
+        "severity": "warn",
+        "count": 1,
+        "message": "weights.json missing from the state bucket",
+        "slack_ts": "1700.2",
+        "slack_channel": "C1"
+      },
+      "episodes": [
+        ["2026-11-04T04:00:00", "2026-11-04T07:00:00"],
+        ["2026-11-04T13:00:00", "2026-11-04T16:00:00"],
+        ["2026-11-05T05:00:00", "2026-11-05T08:00:00"],
+        ["2026-11-05T14:00:00", "2026-11-05T17:00:00"],
+        ["2026-11-06T03:00:00", "2026-11-06T06:00:00"],
+        ["2026-11-06T15:00:00", "2026-11-06T18:00:00"],
+        ["2026-11-07T06:00:00", "2026-11-07T09:00:00"],
+        ["2026-11-07T16:00:00", "2026-11-07T19:00:00"],
+        ["2026-11-08T04:00:00", "2026-11-08T07:00:00"],
+        ["2026-11-08T13:00:00", "2026-11-08T16:00:00"]
+      ]
+    },
+    {
+      "name": "service_exit - twice only, under threshold",
+      "alert": {
+        "alert_id": "al-se",
+        "episode_id": "ep-se",
+        "service": "sample-engine",
+        "code": "service_exit",
+        "instance": "host-1",
+        "severity": "warn",
+        "count": 1,
+        "message": "sample-worker@3.service exited",
+        "slack_ts": "1700.3",
+        "slack_channel": "C1"
+      },
+      "episodes": [
+        ["2026-11-03T05:00:00", "2026-11-03T08:00:00"],
+        ["2026-11-07T10:00:00", "2026-11-07T13:00:00"]
+      ]
+    }
+  ],
+  "expect": {
+    "drafts": {"al-a": "ExampleScraper", "al-mc": "ExampleMCP"},
+    "no_draft": ["al-se"]
+  }
+}

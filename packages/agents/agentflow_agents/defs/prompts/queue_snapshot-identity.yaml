@@ -1,0 +1,5 @@
+kind: prompt
+name: queue_snapshot-identity
+role: system
+description: "The queue_snapshot specialist's identity and output contract (OpenClaw IDENTITY.md style)."
+body_ref: ../queue_snapshot.md

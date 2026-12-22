@@ -1,0 +1,16 @@
+[project]
+name = "agentflow-models"
+version = "0.1.0"
+description = "Devin model inventory: parsed catalog, token/spend usage and per-model success rates"
+requires-python = ">=3.12,<3.13"
+dependencies = ["devin-cli-mcp"]
+
+[tool.uv.sources]
+devin-cli-mcp = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["agentflow_models"]

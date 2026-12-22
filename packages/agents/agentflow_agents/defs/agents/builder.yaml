@@ -1,0 +1,9 @@
+kind: agent
+name: builder
+persona: steady-builder
+description: "Builds one directive on its own branch in its own worktree and pushes it; never merges."
+prompt: builder-rules
+model: strong
+output: branch_pushed
+runs_on: [claude, devin, agentflow, agy, opencode]
+loop: {stalled_minutes: 20, retries: 1}   # a pipeline's failed check sends it back once

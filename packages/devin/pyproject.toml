@@ -1,0 +1,18 @@
+[project]
+name = "devin-cli-mcp"
+version = "0.1.0"
+description = "Supervised harness for headless Devin CLI runs: preflight, launch, watch, recover, verify"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0.0"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project.scripts]
+devin-cli-mcp = "devin_cli_mcp.cli:main"
+

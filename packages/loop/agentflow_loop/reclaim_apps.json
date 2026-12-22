@@ -1,0 +1,54 @@
+{
+  "apps": [
+    {
+      "id": "chrome",
+      "label": "Google Chrome",
+      "exes": ["chrome.exe"],
+      "kind": "user",
+      "unsaved_risk": true,
+      "quit_cmd": null,
+      "force_ok": false,
+      "auto_ok": false
+    },
+    {
+      "id": "spotify",
+      "label": "Spotify",
+      "exes": ["spotify.exe"],
+      "kind": "user",
+      "unsaved_risk": false,
+      "quit_cmd": null,
+      "force_ok": true,
+      "auto_ok": false
+    },
+    {
+      "id": "discord",
+      "label": "Discord",
+      "exes": ["discord.exe"],
+      "kind": "user",
+      "unsaved_risk": true,
+      "quit_cmd": null,
+      "force_ok": false,
+      "auto_ok": false
+    },
+    {
+      "id": "teams",
+      "label": "Microsoft Teams",
+      "exes": ["ms-teams.exe", "teams.exe"],
+      "kind": "user",
+      "unsaved_risk": true,
+      "quit_cmd": null,
+      "force_ok": false,
+      "auto_ok": false
+    },
+    {
+      "id": "onedrive",
+      "label": "OneDrive",
+      "exes": ["onedrive.exe"],
+      "kind": "background",
+      "unsaved_risk": false,
+      "quit_cmd": ["OneDrive.exe", "/shutdown"],
+      "force_ok": false,
+      "auto_ok": false
+    }
+  ]
+}

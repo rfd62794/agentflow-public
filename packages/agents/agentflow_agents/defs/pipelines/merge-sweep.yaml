@@ -1,0 +1,7 @@
+kind: pipeline
+name: merge-sweep
+description: "The merge sweep: verify every open PR on its merged tree; merge only on a safe-merge line."
+steps:
+  - {id: check, type: checker, gate: verify}
+  - {id: merge, human: true, gate: verify,
+     note: "the standing rule merges a provably safe PR (agentflow merge-ready); interactive Devin carries it only through agentflow merge --apply + done_if_merged; anything held goes to Robert"}

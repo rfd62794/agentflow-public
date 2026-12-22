@@ -1,0 +1,16 @@
+# Allowed edges under the target layering (2026-09-24-layered-architecture.md, s.3-4). Key =
+# importing module, value = modules it may import. Only agentflow_core is populated at step 0.
+# agentflow_agents -> agentflow_models is intra-module in the target map (s.4
+# folds both packages into `agents`): the lane path consults the models
+# registry for quarantine.
+agentflow_agents = ["agentflow_core", "agentflow_models"]
+agentflow_board = ["agentflow_core"]
+agentflow_budget = ["agentflow_core"]
+agentflow_chat = ["agentflow_core"]
+agentflow_free = ["agentflow_core"]
+agentflow_loop = ["agentflow_core"]
+agentflow_models = ["agentflow_core"]
+agentflow_web = ["agentflow_core"]
+directive_queue_mcp = ["agentflow_core"]
+devin_cli_mcp = ["agentflow_core"]
+agentflow_core = []

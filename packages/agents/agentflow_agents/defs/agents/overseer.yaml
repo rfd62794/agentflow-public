@@ -1,0 +1,8 @@
+kind: agent
+name: overseer
+description: "The delegated overseer beat: triages dead runs, delegate-approvable Queued rows and Blocked work; merges only via `agentflow merge <repo> <pr> --apply` and defers on any doubt; marks Done through done_if_merged after a verified merge on a non-protected repo."
+prompt: overseer-triage
+model: cheap
+persona: overseer
+output: overseer_actions
+runs_on: [devin, claude, agy]

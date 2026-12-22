@@ -1,0 +1,27 @@
+kind: agent
+name: devin
+description: "The front-door Devin employee: provider CLI launch shape, credential names, model policy and lanes."
+prompt: overseer-triage
+model: strong
+persona: overseer
+runs_on: [devin]
+cli:
+  - "{cli}"
+  - "--permission-mode"
+  - "{permission_mode}"
+  - "--respect-workspace-trust"
+  - "false"
+  - "--model"
+  - "{model}"
+  - "--prompt-file"
+  - "{prompt_file}"
+  - "-p"
+env: [DEVIN_API_KEY]
+key_var: DEVIN_API_KEY
+model_policy:
+  router: devin-inventory
+  lane: default
+  fallback: provider-default
+skill: overseer-loop
+lanes: [queue, judgment, mail, verify]
+sandbox_profile: smart

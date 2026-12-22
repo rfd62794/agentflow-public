@@ -1,0 +1,4 @@
+Error: Agent error: Client error: Protocol error (unimplemented): We are currently experiencing capacity issues with this serving model. Please switch to a different model or try again later. (trace ID: 00000000000000000000000000000000): {
+  "cognition.ai/errorKind": "internal",
+  "cognition.ai/retryable": true
+}

@@ -1,0 +1,7 @@
+kind: pipeline
+name: review-loop
+description: "Fixture: a builder, a deterministic check of its work, a person to merge."
+steps:
+  - {id: build, type: builder, gate: approved}
+  - {id: check, type: checker, checks: build, takes: branch_pushed, on_fail: "back:build"}
+  - {id: merge, human: true}

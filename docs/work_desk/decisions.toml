@@ -1,0 +1,20 @@
+# The work desk's open and decided items (`agentflow work-desk` reads this file).
+# Tracked on purpose: the overseer edits it through a PR, so every decision has a history.
+# Keep it generic - no personal data, names, tokens or business detail; point at a
+# directive or a note in `links` instead. Schema: agentflow_loop/work_desk/decisions.py.
+#
+#   id         required, unique slug
+#   title      required, one line
+#   detail     optional, why it matters / what is being asked
+#   urgency    critical | high | normal | low   (default normal)
+#   status     open | decided | done            (default open)
+#   decided_on YYYY-MM-DD, for decided / done
+#   links      list of free-text references (paths, PR numbers); shown as text, never fetched
+
+[[decision]]
+id = "example-decision"
+title = "EXAMPLE: replace this entry with a real decision"
+detail = "An open item shows under 'Needs you', ranked by urgency. Set status to decided or done to move it down."
+urgency = "low"
+status = "open"
+links = ["docs/work_desk/decisions.toml"]

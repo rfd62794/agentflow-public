@@ -1,0 +1,24 @@
+# Installed on the verify VM only (docs/runbooks/verify-vm-on-demand.md). One check per
+# timer tick: powers the VM off when no gate has run for the idle limit, never while one runs;
+# publishes each decision as the guest attribute agentflow/idle.
+[Unit]
+Description=AgentFlow verify VM: power off when no gate has run for the idle limit
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=AGENTFLOW_VM_STATE=/var/lib/agentflow-vm
+Environment=AGENTFLOW_VERIFY_STATE=/var/lib/agentflow-verify
+ExecStart=/usr/bin/python3 /opt/agentflow-vm/vm_idle_shutdown.py --idle-minutes 20 --backstop-hours 6 check --apply
+TimeoutStartSec=60
+# systemd makes the state folder (/var/lib/agentflow-vm) and keeps it sticky and
+# world-writable, so each user's `run`/`touch` writes its own file there; nothing has to
+# pre-make it. Hardening: it reads /proc and the serve's markers, writes only that folder,
+# and still reaches PID 1 for `systemctl poweroff` (a socket, which a read-only mount allows).
+StateDirectory=agentflow-vm
+StateDirectoryMode=1777
+ProtectSystem=strict
+ReadWritePaths=/var/lib/agentflow-vm
+ProtectHome=read-only
+NoNewPrivileges=yes
+PrivateTmp=yes

@@ -1,0 +1,3 @@
+12:32:00 review: pre-check for directive/agentflow-context-budget-directive
+12:32:00 review: running check command with timeout 900s
+12:47:01 review: pre-check timed out; not a failure

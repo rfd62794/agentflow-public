@@ -1,0 +1,13 @@
+kind: model
+name: claude-sonnet-5
+description: Anthropic's balanced model; the strong lane's default.
+family: sonnet
+provider: anthropic
+context_tokens: 1000000
+prices:
+  input_per_mtok: 3.0
+  cached_per_mtok: 0.3
+  output_per_mtok: 15.0
+aliases: [sonnet, sonnet-5]
+capabilities: [tools, vision]
+runs_on: [claude, agentflow]

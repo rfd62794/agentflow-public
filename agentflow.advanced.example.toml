@@ -1,0 +1,1740 @@
+# AgentFlow advanced config. Nothing here is needed for a fresh install:
+# agentflow.example.toml holds the sections `agentflow doctor` and a tick
+# need; every section below is opt-in, grouped under the same headings the
+# single file used before the split. Copy the block (or the keys) you want
+# into agentflow.toml and uncomment. Identities and settings only - NEVER
+# put a secret, token or key in this file either.
+
+[queue]
+# delegate = true              # opt-in: MCP sessions registered with DQ_ACTOR=devin-overseer may
+                               # approve queued work and mark Done on merged Review/Blocked work
+                               # (logged "devin-overseer (delegated)"). Absent or false = no
+                               # delegation. See docs/INSTALL.md.
+                               # What the grant did: the daily report's "Delegate authority"
+                               # section shows since-when and this week's delegated counts.
+# delegates = ["claude-cleanroom-overseer"]   # this install's interactive overseer session:
+                               # extra delegate names beside devin-overseer, read per call;
+                               # each carries the same bounded stamp only while delegate = true.
+                               # A human name (robert-claude*) here is refused, never promoted.
+# commit_status = true         # opt-in: each queue status write commits the directive file it
+                               # touched (only on main/master), so the bookkeeping never sits
+                               # uncommitted and blocks auto-update's fast-forward; auto-update
+                               # carries the commits to the remote on its next pass
+# prefer = ["AgentFlow"]       # opt-in: repos whose Approved devin directives this install
+                               # dispatches first when several compete (ordering only - the
+                               # devin-tower/devin-laptop assignees are the hard boundary);
+                               # absent or empty = strictly the queue's own order
+# roadblock_sweep = true       # opt-in: when a merge on main fixes a death-cause class
+                               # (docs/roadblocks/cause_fixes.toml, hand-maintained), Blocked
+                               # rows whose last Blocked note carries that cause are requeued
+                               # through the existing once-only auto-retry edge. Absent or
+                               # false = off (default): no automatic requeue on a fix landing.
+# max_child_est_usd = 10       # spawn gate (agent totals T7): a child directive's own tree,
+                               # accrued + projected est-USD; over it the child is held, not
+                               # refused. Absent = uncapped ([budget] work_cap_usd caps the root)
+# push_bookkeeping = true      # opt-in: the `full` level sweeps the repo checkouts the queue
+                               # scan sees and pushes each one ONLY when it is on main/master,
+                               # not behind its upstream, and every unpushed commit is queue
+                               # bookkeeping (`Queue: ...` status writes, `Roadmap approved`)
+# bookkeeping_budget_s = 120   # the bookkeeping sweep's own ceiling inside the level's 300s
+                               # hard-stop (default 120, clamped to the level's remaining
+                               # budget): checked BETWEEN repos, an exhausted budget ends the
+                               # pass with an honest "repos unchecked" row, and each pass
+                               # rotates its start (cursor under state_dir) so every repo is
+                               # still swept within ceil(N/K) passes
+# queue_bookkeeping_budget_s = 60   # wall-clock budget per pass for the TICK's queue
+                               # bookkeeping sweep's two network steps only, bookkeeping_done
+                               # (a) and bookkeeping_review (b); bookkeeping_requeue (c) makes
+                               # no network call and is not bounded (default 60, 0 =
+                               # unbounded). Checked before each measurement; (a) may use half
+                               # when (b) is also on. A spent budget defers the rest and the
+                               # next pass resumes there. Unchanged rows are cached (5 min for
+                               # not-merged / unknown / refused answers, 1 h for planned ones),
+                               # so a row is re-measured at most that often; a repo whose
+                               # fetch failed is not re-fetched for 10 min
+# bookkeeping_draft = true     # opt-in: the tick's queue bookkeeping step (d) - walks every
+                               # registered repo's explicit `| Status | Draft |` rows and
+                               # promotes the dispatch-ready ones Draft -> Queued
+                               # (queue_bookkeeping_draft.py, Draft_Promotion_Sweep_Directive;
+                               # docs/QUEUE.md "The Draft-promotion sweep"). Mechanical
+                               # filters only: protected/board-inactive repos, unmet
+                               # Depends on, unexpanded Refill_* stubs, literal hold
+                               # phrases, Robert-only markers and the approve path's own
+                               # lint all hold; promotion stops at Queued - approve stays
+                               # on the existing approve path. Gated-but-ready rows mail
+                               # the overseer a once-per-repo-per-day digest.
+# bookkeeping_draft_dry_run = true   # default true: with the flag on it only logs the
+                               # `bookkeeping (d) would promote: <repo>/<file>` plan lines
+                               # and the per-repo promoted/held/escalate summary. Robert
+                               # flips this to false after reading the plan lines.
+# draft_promote_max = 10       # optional per-pass cap (unset/0 = uncapped) so a Draft
+                               # backlog cannot flood the dispatch gates in one tick
+# failover = true              # opt-in: this install's tick watches every known install's
+                               # overseer presence lease (mcp-entities D2's hello()/presence()
+                               # rows, kind="overseer") and, on a 3-beat lapse, announces (one
+                               # mail to all, one pulse line) whether a live peer overseer or
+                               # the bounded devin-overseer stand-in now covers that install's
+                               # queue. Absent or false = no watching (default). See
+                               # docs/superpowers/specs/2026-09-27-pipeline-v2.md section 4.E.
+# ownership_sweep = true       # opt-in: no queue row sits owned by an actor with no proof
+                               # of life (Ownership_Lease_Expiry_Directive). An In progress
+                               # row whose run is dead and whose run record/status log shows
+                               # no life for ownership_stale_in_progress_hours (default 6.0)
+                               # is released through the once-only auto-retry edge - but only
+                               # when its branch holds zero commits beyond main and its
+                               # worktree is clean and fully pushed; a row with any work is
+                               # reported under "unsafe" and moved never. A Queued/Approved/
+                               # In progress/Blocked row whose assignee is in
+                               # ownership_offline_actors (default ["claude-cloud"]) or whose
+                               # presence hello is older than ownership_owner_offline_days
+                               # (default 3.0) is reassigned to ownership_reassign_to (else
+                               # robert) unless its branch has unpushed or uncommitted work.
+                               # Protected repos are skipped before any read.
+# ownership_sweep_dry_run = true   # default true: with the sweep enabled it only logs the
+                               # `ownership (<kind>) would ...` plan lines and writes nothing.
+                               # Set false only after the planned lines read right.
+# lease_max_renewals = 48        # report-only: doctor and the daily report flag a claims.json
+                               # lease (interactive claim, entity lease, draft claim) renewed
+                               # past this count with no status-log entry on its row. The
+                               # lease is never released or revoked by the report.
+# lease_max_age_hours = 24       # the same flag when a lease is held past this age with no
+                               # row progress inside that window.
+
+# [queue.age_warn_hours]         # queue health (agentflow_loop/queue_health.py): doctor and
+                               # the daily report warn when a status's oldest queue row is
+                               # older than this many hours. Defaults below; a non-numeric
+                               # or non-positive value falls back to the default. Protected
+                               # repos are excluded from the picture entirely.
+# Draft = 168                    # 7d - drafts wait for review
+# Queued = 72                    # 3d - awaiting approval
+# Approved = 24                  # 1d - approved but no lane free yet
+# "In progress" = 6              # matches ownership_stale_in_progress_hours (the lease sweep)
+# Review = 48                    # matches [wip] review_slow_hours
+# Blocked = 72                   # matches [wip] blocked_days (3d)
+
+# [queue.depth_warn]             # warn when a status's harness-wide depth passes this count.
+                               # Defaults: Review 12, Blocked 10, Approved 8 - the three
+                               # statuses with a named default; any live status may be added.
+                               # A non-numeric or non-positive value falls back.
+# Review = 12
+# Blocked = 10
+# Approved = 8
+
+# [queue.push_timeout_s]         # per-repo git-push budget (seconds) for queue status and
+                               # claim pushes, keyed on the checkout's folder name. Default
+                               # 15 per push - a stalled remote is killed fast. Declare more
+                               # only for a repo whose pre-push hook runs a real suite
+                               # (docs/notes/2026-11-15-queue-push-timeout-prepush-suite.md);
+                               # the claim CAS still takes max(75, this) and the queue
+                               # lock's hang/wait budgets scale with the same value.
+# Svc_Dashboard = 300
+
+# [mcp]                        # opt-in: the registered queue-MCP launcher may replace
+                               # the real server child when code drift is real. Absent
+                               # or false means it is only a transparent proxy.
+# self_refresh = true          # default false - turn on only after the launcher is registered
+# check_interval_s = 60        # seconds between drift checks
+# drain_timeout_s = 30         # seconds to wait for in-flight requests before erroring them
+# handshake_timeout_s = 15     # seconds a replacement child may take to answer its handshake
+
+[identity]                     # this install's Smart ID-Key rotation settings
+                               # (`agentflow identity rotate`, docs/identity/<name>.rotation.json)
+# rotate_days = 30             # doctor signal only: nag when the signing key is this old.
+                               # Nothing ever rotates on a timer - rotation is the explicit
+                               # `agentflow identity rotate` command, always.
+# rotation_overlap_days = 7    # after a rotate, mail signed by the retired key still verifies
+                               # for this long while peers pull the new rotation chain.
+                               # Minimum 1; then the old key fails with `key retired <date>`.
+
+[dispatch]
+# cheap_model = "swe-1"        # opt-in: model slug for the cheap lane. Reached by a
+                               # backlog_policy.yaml `authorised` entry carrying
+                               # `lane: cheap` (generator-written `| Policy |` row), or by
+                               # a `Kind` this install lists in cheap_kinds below - a
+                               # directive's text alone never requests it. Reserve
+                               # `lane: cheap` for kinds whose definition-of-done is a
+                               # command that exits 0, and give them max_files. Unset =
+                               # every dispatch runs the strong lane, exactly as before.
+                               # Precedence at launch: a directive's own `| Model | <slug> |`
+                               # row > the policy lane (`lane: cheap` -> this slug, or
+                               # `lane: <slug>`) > a cheap_kinds Kind (-> this slug) >
+                               # default_model > strong. Row and `lane: <slug>` count only
+                               # when `agentflow models refresh`'s snapshot lists the slug;
+                               # otherwise strong. `agentflow model-probe <slug>` measures
+                               # a slug first (state_dir/models/probes.jsonl).
+# cheap_kinds = ["resync", "rebase", "docs", "lint", "size"]
+                               # opt-in (register PC-03): a devin directive whose `| Kind |`
+                               # is listed here and that has no `| Model |` row launches on
+                               # cheap_model. The install authorises the kinds; a directive
+                               # only names one. Needs cheap_model; empty = no change. No
+                               # max_files bound applies here (unlike a policy entry): list
+                               # only kinds whose work is small and checked by a command.
+# default_model = "swe-2-high" # opt-in: model slug every devin dispatch launches with
+                               # when neither the directive's `| Model |` row nor a
+                               # policy lane names one. The free SWE-2 models keep
+                               # dispatching when the paid quota is gone; a directive
+                               # that needs a stronger model sets its own `Model` row
+                               # (e.g. `adaptive`). Unset = the CLI's account default,
+                               # exactly as before. Interactive Devin is untouched.
+                               # Precedence: `Model` row > policy lane > cheap_kinds > this > strong.
+max_behind = 200   # a reused branch this many commits behind its base (or with a real
+                    # conflict against it) is never redispatched; Blocked with "stale branch:
+                    # redo from main" instead
+# claude_default_lane = "sonnet"   # opt-in: the lane a claude dispatch launches on when its
+                                  # directive has no `Model` row - haiku or sonnet only;
+                                  # opus/fable require an explicit row and are refused here.
+                                  # A `Model` row on a claude assignee names a lane
+                                  # (haiku|sonnet|opus|fable) or one of the slugs below;
+                                  # `Kind` rows default a spawned child's lane from the
+                                  # kind table. docs/LANES.md
+# [dispatch.claude_lanes]          # opt-in: repoint a lane's slug or add a lane alias.
+# haiku  = "claude-haiku-4-5-20251001"   # the built-in table; uncomment only to change
+# sonnet = "claude-sonnet-5"
+# opus   = "claude-opus-5-5"
+# fable  = "claude-fable-5-1"
+
+# [dispatch.prewarm]               # opt-in: the pre-warmed dispatch worktree pool
+#                                  # (directive_queue_mcp/prewarm.py). Parked, fully
+#                                  # provisioned slots under <worktrees>/_prewarm/<repo>--<n>
+#                                  # that a FIRST dispatch claims off the critical path -
+#                                  # checkout -B retargets the slot at the resolved fresh
+#                                  # base, git worktree move puts it at the conventional
+#                                  # <repo>--<slug> path, and provision still re-runs as a
+#                                  # seconds-level no-op gate. A miss (no slot, dirty,
+#                                  # stale, broken) falls through to the cold
+#                                  # create_worktree path exactly as before, so the pool
+#                                  # can never block a dispatch. Retries never claim -
+#                                  # a reused worktree is already warm. Read per call,
+#                                  # so an edit lands on the next tick's refresh pass.
+# enabled = false                  # default off - a slot costs a full checkout plus a
+#                                  # real .venv (hundreds of MB per repo)
+# size = 1                         # slots per repo, capped at 4
+# repos = ["AgentFlow"]            # explicit list - nothing pools by default, and
+#                                  # protected repos never get slots
+# max_stale_commits = 50           # the tick's refresh rebuilds a slot this far behind
+#                                  # origin/<base> (or with a moved uv.lock); pool health
+#                                  # only - claim still re-checkouts the fresh base, so a
+#                                  # drifting slot is never wrong code, just a bigger
+#                                  # checkout delta
+# min_free_gb = 10                 # skip a build below this free-disk floor
+
+# [dispatch.overlap]             # opt-out-able: the dispatch-time hot-file overlap
+#                                # hold (agentflow_loop/overlap_hold.py,
+#                                # Dispatch_File_Overlap_Hold_Directive). A Queued/
+#                                # Approved row whose directive cites a hot file that
+#                                # an In-progress row in the same repo also cites is
+#                                # held - never blocked - and retried next tick.
+#                                # approve(force="overlap override: <reason>") is the
+#                                # documented bypass; empty reasons never override.
+# mode = "hot"                   # "hot": hold only shared hot files; "any": any
+#                                # shared cited file; "off": never hold
+# hot_files = ["packages/loop/agentflow_loop/tick.py",
+#              "packages/queue/directive_queue_mcp/service.py",
+#              "packages/loop/agentflow_loop/janitor.py",
+#              "packages/loop/agentflow_loop/verify.py"]
+#                                # repo-relative paths or bare filenames
+# max_hold_hours = 12            # a blocker In progress this long is stale - the
+#                                # hold expires and dispatch proceeds
+
+[sandbox]                      # Smart Safe File Copy Access + Smart Safe Download Access
+                               # (docs/superpowers/specs/2026-09-24-safe-inbound-files.md):
+                               # the boundaries a directive's `Copy(<path>)`/`Download(<url>)`
+                               # needs under `## Sandbox needs` are vetted against at approve
+                               # and staged into <worktree>/.agentflow/inbox/ at dispatch.
+                               # Inbound only, copy only - a source is never written, moved,
+                               # deleted or sent anywhere. Empty lists (the default) grant
+                               # nothing; every Copy/Download declaration is refused then.
+copy_roots = [
+    "C:/Users/you/Downloads",
+    "C:/GitHub/<repo>/intake",
+]
+download_hosts = [
+    "github.com",
+    "objects.githubusercontent.com",
+    "itch.io",
+]
+inbox_max_mb = 200             # per staged file; over the cap refuses the dispatch,
+                               # never truncates
+
+[wip]
+# review_cap and in_progress_cap unset -> smart-adjusted / derived from Smart Concurrency
+# (see agentflow_loop.wip). Set either explicitly to override the adjuster entirely.
+blocked_days = 3
+min_review_cap = 1
+max_review_cap = 6
+review_fast_hours = 12
+review_slow_hours = 48
+review_boost_min_samples = 2   # the reactive review-cap boost fires only once this
+                               # many Reviews closed inside the last
+                               # review_boost_window_hours (24) - one fast close
+                               # is luck, two is a pattern
+
+[verify]                        # `agentflow verify` per-repo recipes (spec
+                                # docs/superpowers/specs/2026-09-25-hyper-focus.md section 2.5).
+                                # A repo whose git-config agentflow.check is one flat command
+                                # gives verify() a single exit code for every tool it chains -
+                                # a slow or failing step is indistinguishable from the rest.
+                                # A recipe splits that check into named setup/build/test steps
+                                # run one at a time in the merged worktree, each with its own
+                                # timeout, so the report names WHICH step failed. An explicit
+                                # `agentflow verify --suite ...` always beats a recipe; a repo
+                                # with no recipe keeps the flat agentflow.check / default
+                                # pytest behavior unchanged.
+
+# [verify.guard_tests.<RepoName>]          # extra repo-wide invariant pytest targets the
+                                          # targeted/test-only verify tiers always union in
+                                          # (docs/skip tiers carry none: docs-only diffs
+                                          # cannot trip them).
+# tests = ["packages/core/tests_core/test_architecture.py"]
+                                          # keyed by the repo name the lane verifies (not
+                                          # the checkout folder, which a junction or
+                                          # worktree can rename).
+                                          # WARNING: a flat `[verify] guard_tests = [...]`
+                                          # list applies to EVERY repo the lane verifies;
+                                          # a path one repo lacks fails that repo's scoped
+                                          # runs. Use the per-repo table unless every repo
+                                          # carries the file.
+
+# [verify.recipes.<RepoFolderName>]        # keyed by the repo's folder name (the checkout's
+                                          # own directory name), e.g. RFDGameStudio below
+# setup     = ["uv sync --frozen"]         # run first, in order: dependency/env sync per
+                                          # surface. Steps run as plain shell strings through
+                                          # the same runner a flat agentflow.check uses, cwd
+                                          # = the merged worktree root.
+# build     = ["uv run python -m pkg.gen"] # generated files the tests need
+# test      = ["uv run pytest -q"]         # REQUIRED, non-empty: an empty test list is a
+                                          # config error - verify() refuses the run, it is
+                                          # not silently "safe"
+# pass_rule = "all"                        # only "all" today: every step must exit 0, first
+                                          # non-zero stops the run. (A future "parsed" rule
+                                          # may read pytest counts - not built yet.)
+# timeout_s = 1800                         # recipe-level default seconds per step
+# [verify.recipes.<RepoFolderName>.timeouts]   # per-step overrides keyed by generated step
+# "test 1"  = 900                          # name "<stage> <n>" - "setup 1", "build 1",
+                                          # "test 1", "test 2", ...; unset names fall back
+                                          # to timeout_s, then to verify's own --timeout
+                                          # (default 1800)
+
+# [verify.heavy_slot]                      # one full test suite at a time per MACHINE
+# enabled   = true                         # (default). Every suite start - the verify lane,
+                                          # a manual `agentflow verify`, a pre-check re-run -
+                                          # takes an exclusion file under state_dir and WAITS
+                                          # for it. Before this, two or three ~275 MB verify
+                                          # clones with `-n auto` workers could start side by
+                                          # side and take a 16 GB laptop under 2 GB free.
+# slots     = 1                            # concurrent suites allowed OUTSIDE team hours;
+                                          # raise only on a box with RAM for every worker
+                                          # fan-out at once. Inside [verify] office_hours
+                                          # (default 09:00-17:00 local) the effective width
+                                          # is always 1 whatever this says.
+# timeout_s = 2700                         # how long a caller waits for a slot (45 min)
+                                          # before failing the run with a clear error -
+                                          # but a waiter keeps waiting while a live holder
+                                          # is still inside the suite limit it declared
+                                          # (+10 min), so a 7200 s full suite is waited
+                                          # out; only a holder past its own limit, or one
+                                          # that declared none, lets the wait time out.
+                                          # Waiters are served first come, first served.
+# busy_slots = 1                           # slots offered while `[profile] admission = true`
+                                          # says the box is busy (a running profiled app,
+                                          # non-low confidence) - never above `slots`, and
+                                          # also used when the busy signal cannot be read.
+                                          # A suite already on a higher index finishes; new
+                                          # ones wait. On a box with a profiled app open
+                                          # all day this is the effective count most of the
+                                          # time, and a scoped verify takes the same slot.
+# max_hold_s = 10800                       # absolute ceiling (3 h) on a holder's declared suite
+                                          # limit and on a waiter ticket's age: a wedged
+                                          # holder or waiter can never hold the line longer.
+
+# [verify.router]                          # the tier router (docs/VERIFY.md "Tier router")
+# mode = "shadow"                          # shadow (default): log derived vs requested,
+                                          # change nothing; "auto"; "off"
+# docs_globs = ["docs/directives/**", "docs/notes/**", "README.md", "CHANGELOG.md", "STATUS.md"]
+                                          # may only NARROW this default allowlist
+# [verify.router.repos.AgentFlow]
+# mode = "shadow"                          # flip to "auto" per repo after the shadow audit
+# targeted = "requested"                   # "auto" only with a scoped recipe AND backstop
+# backstop = false                         # true only when a nightly full run exists
+
+# [verify.fast_lane]                       # docs-tier requests with no heavy slot/lease
+# enabled = false                          # dark by default; runs only while every brake
+                                          # on main is clear (RAM, thermal, AC, game/mode)
+# slots = 2                                # concurrent fast suites (agentflow-fast-test[.N])
+# max_workers = 2
+# warm_clone = false                       # reserved: only if the cold_s median > 120 s
+
+# [verify.starvation]                      # the starvation smell's thresholds - a
+                                          # timed-out suite's post-mortem `smell`
+                                          # (starved|hung|none on result records and
+                                          # evidence JSON; the verdict stays not_safe,
+                                          # an annotation never passes) and doctor's
+                                          # live `verify-smell:` contention rows
+                                          # (docs/VERIFY.md, "The starvation smell")
+# progress_floor_pct = 50                  # progress under this at kill time reads "low"
+# busy_floor_pct = 60                      # box busy under this near kill time reads
+                                          # "idle" - the starved signature also needs a
+                                          # live second suite clone or this idle reading
+
+# [verify.timeouts]                        # flat suite ceilings per tier, seconds
+# full = 1800                              # the DEFAULT when no recipe/explicit timeout
+# targeted = 3600                          # and no measured estimate stands. The measured
+# docs = 1800                              # default (1.5x the repo's last green full run,
+                                          # capped at 10800s) sits on top of this floor -
+                                          # raise it on a loaded box whose first runs keep
+                                          # timing out before a green measurement lands.
+# request_requeues = 1                     # an expired-unserved verify request gets this many
+                                          # fresh request_timeout windows (loud in the lane
+                                          # log) before it is marked unclaimed for good;
+                                          # 0 = the old expire-once behaviour.
+# tick_kill_max = 3                       # tick-kills one verify head may take before it
+                                          # matures to `died` - bounds a suite that
+                                          # deterministically overruns its own limit
+                                          # (default 3; docs/VERIFY.md)
+
+# workers = "auto"                         # pytest -n worker count for the DEFAULT pytest
+                                          # suite only (not a recipe's own test commands, and
+                                          # not an agentflow.check flat check - those run as
+                                          # written). "auto" (the default, same as leaving this
+                                          # unset) resolves to min(cpu_count, free_RAM_GB /
+                                          # GB-per-worker) where GB-per-worker is the
+                                          # resource-runs ledger's measured per-worker cost
+                                          # (free / 4 CPU-workers, falling back to 1.0 GB when
+                                          # nothing has been measured), floored at 1; any
+                                          # other value is an
+                                          # explicit worker count (also floored at 1). A power
+                                          # mode of `gaming` or `low` (agentflow power <mode>)
+                                          # forces 1 regardless of this setting - see
+                                          # agentflow_loop/power.py. workers = 1 (explicit or
+                                          # by the auto floor) runs the plain suite with no -n
+                                          # flag at all, byte-for-byte what verify ran before
+                                          # this key existed.
+
+# reserve_cores = 7                        # logical cores verify never uses, so interactive
+                                          # work is not starved. Default: 25% of the cores
+                                          # (7 on a 28-core box), minimum 2, never more
+                                          # than cores - 1; 0 turns it off. Caps "auto" and
+                                          # an explicit workers alike. The live CPU load
+                                          # lowers the count further: workers <=
+                                          # floor(cores * (1 - busy)) - reserve, floor 1 (an
+                                          # unreadable load adds no cap). The verify report's
+                                          # `workers:` line names reserve= and busy=.
+                                          # Recipes: write `-n {workers}` in a recipe
+                                          # command (e.g. test = ["uv run pytest -q -n
+                                          # {workers}"]) and verify fills it, once per run,
+                                          # with this same smart count (settings that cannot
+                                          # load give 1). A command without {workers} runs
+                                          # exactly as written - a hard-coded `-n 28` gets
+                                          # none of the headroom above.
+
+# shards = "auto"                          # DEFAULT "auto" (docs/standards/test-sharding.md):
+                                          # the count comes from the repo's xdist calibration
+                                          # (a proven n, capped at the RAM/CPU `workers`; no
+                                          # measured gain -> 1; no record yet -> `workers`
+                                          # and a calibration is queued). An integer wins
+                                          # over the calibration; 1 turns sharding off.
+                                          # Deterministic shards for the DEFAULT
+                                          # pytest suite (directive_queue_mcp.testing_shard):
+                                          # N > 1 runs N serial child pytests side by side,
+                                          # each the tests whose sha256(test id) mod N is
+                                          # its index - an exact partition of the collected
+                                          # set, summed into one summary. Capped at the
+                                          # `workers` count above (its RAM/CPU caps bound
+                                          # the processes), replaces `-n` for that run, and
+                                          # applies only to a repo shipping the plugin. The
+                                          # verify cache key ignores both, so a sharded and
+                                          # a serial pass of one tree are the same record.
+                                          # A repo WITH a [verify.recipes.*] entry never
+                                          # reaches the default suite - the recipe wins -
+                                          # so sharding there is opt-in per command: write
+                                          # `{shards}` in the recipe's test command (e.g.
+                                          # test = ["uv run pytest -q {shards}"]) and verify
+                                          # fills it with `-p directive_queue_mcp.testing_shard
+                                          # --shards N` when shards > 1 and the worktree
+                                          # ships the plugin, else "" (the command then
+                                          # runs exactly as written).
+
+# office_hours = "09:00-17:00"             # local window in which the resolved worker count
+                                          # gets one final ceiling: half of it, floor 2,
+                                          # never more than the resource-derived count and
+                                          # never lifting a serial (1-worker) decision. The
+                                          # same window also pins [verify.heavy_slot] to one
+                                          # suite. "off" disables both busy-hour behaviors
+                                          # on an unattended box; a malformed window reads as
+                                          # the default 09:00-17:00.
+# office_worker_fraction = 0.5             # the halving above, tunable; values outside
+                                          # (0, 1] read as the default
+# office_worker_floor = 2                  # the floor above; malformed values read as 2
+
+# priority = "below_normal"                # the Windows process ceiling the verify suite's
+                                          # whole tree runs under. The launch flag carries it
+                                          # into the root, and verify also re-caps the tree
+                                          # while the suite runs because uv's venv trampoline
+                                          # relaunch does not reliably inherit the class into
+                                          # pytest/xdist. Enforcement only ever lowers a
+                                          # process that is above the ceiling; an IDLE member
+                                          # is never lifted. The default keeps an operator's
+                                          # `agentflow verify` below dispatched runs on the
+                                          # same box; "normal" is for a box where nothing
+                                          # else is dispatched and the operator wants the
+                                          # verdict sooner. Any other value is below_normal;
+                                          # POSIX is a no-op (the class does not exist there),
+                                          # and a bare clone with no agentflow.toml keeps
+                                          # today's launch.
+
+# min_free_ram_mb = 2048                   # free RAM each xdist worker must leave behind:
+                                          # auto workers = min(cpu, measured per-worker MB,
+                                          # free // this). 0 drops the RAM ceiling so
+                                          # min(cpu, max) alone decides
+
+# test_timeout_s = 300                     # per-test timeout a dispatched run gets in
+                                          # PYTEST_ADDOPTS when the repo has pytest-timeout:
+                                          # --timeout=<s> plus, on Windows,
+                                          # --timeout-method=thread. 300s: a hung test ends
+                                          # itself instead of holding a worker. 0 adds
+                                          # nothing - the dispatch runs its own timeout
+
+# [verify.governor]                        # the suite governor (Verify_Suite_Governor_
+                                          # Directive; docs/VERIFY.md "Suite governor"): a
+                                          # Windows Job Object bound to the suite's whole
+                                          # process tree - pytest-xdist workers included -
+                                          # so a suite that got admitted can never saturate
+                                          # the box after launch. admission (-n, heavy_slot)
+                                          # sizes the suite; the governor enforces the cap
+                                          # while it runs. Everything below ships dark:
+                                          # enabled = false changes nothing.
+# enabled = false                          # master switch; false = no Job Object is created,
+                                          # no governor thread runs, the suite behaves
+                                          # byte-for-byte as before
+# cpu_cap_pct = 75                         # hard ceiling the suite's tree gets at the idle
+                                          # posture, as a share of the WHOLE machine (not one
+                                          # core): 75 on a 16-core box is Job CpuRate
+                                          # 120,000 (10,000 = one whole processor) - the
+                                          # suite may burn 12 cores' worth, never more
+# cpu_cap_busy_pct = 35                    # the cap while the machine reads busy (system CPU
+                                          # at or over busy_threshold_pct for sustain_s)
+# cpu_cap_hot_pct = 15                     # the cap under the hot posture (sustained CPU
+                                          # over hot_cpu_pct, a thermal reading at the
+                                          # profile's warn line, or free RAM under
+                                          # min_free_ram_mb); past hot_grace_s in hot the
+                                          # governor ends the suite - a resource-kill, a
+                                          # held outcome like the queue wait, never a
+                                          # code failure
+# busy_threshold_pct = 60                  # system CPU % where the busy posture becomes due
+# hot_cpu_pct = 95                         # system CPU % that, held for hot_sustain_s, is
+                                          # the CPU trigger into hot
+# sample_s = 5                             # governor loop cadence, seconds
+# sustain_s = 20                           # how long a condition must hold before the
+                                          # posture moves (the hysteresis: a burst never
+                                          # flaps the cap)
+# hot_sustain_s = 30                       # the sustained-CPU window before hot fires on
+                                          # load alone
+# hot_grace_s = 120                        # how long hot posture may stand before the kill
+# mem_limit_mb = 0                         # per-process commit ceiling on the job, MB;
+                                          # 0 = none. A breaching process dies by the OS;
+                                          # the run's tail names it and the record carries
+                                          # the note - a resource outcome, not a code failure
+# min_free_ram_mb = 1024                   # free RAM under this reads hot immediately
+#
+# Per-repo overrides: [verify.recipes.<RepoFolderName>.governor] is a dict
+# overlaid on this section for that recipe's steps only, and
+#   governor = "off"                        # inside [verify.recipes.<RepoFolderName>]
+                                          # opts the recipe out entirely - the
+                                          # known-heavy suite someone runs attended.
+# [verify.adaptive]                        # progress-aware verify limits
+                                          # (Verify_Adaptive_Time_Limits_Directive): a suite
+                                          # on a loaded box that still advances is allowed to
+                                          # keep going past the old fixed ceiling, a wedged
+                                          # one is killed early, and every early stop records
+                                          # `inconclusive` (never not_safe - the suite never
+                                          # judged the branch). enabled=false (the default)
+                                          # is byte-identical to before: same runner, same
+                                          # hard ceiling, same report shape.
+# enabled = false
+# stall_s = 1800                           # no progress-marker advance (and no output at
+                                          # all for a marker-less runner) for this long ->
+                                          # killed as `stalled` instead of burning the rest
+                                          # of the ceiling. 0 disables the watchdog.
+# project_min_pct = 10                     # projection only engages once the suite reports
+# project_min_s = 900                      # this much progress AND this much elapsed - an
+                                          # early read on a noisy ramp never decides.
+# project_slack = 1.25                     # the projected total (`elapsed / pct`) may
+                                          # overrun the ceiling by this factor before the
+                                          # action fires - the margin for a nonlinear tail.
+# project_action = "warn"                  # "warn": stamp a `<projection warn: ...>` line
+                                          # into the report and keep the hard ceiling;
+                                          # "abort": kill early as `projected_over_limit`
+                                          # (inconclusive) so a run that cannot fit never
+                                          # burns the whole window.
+# cold_start_s = 300                       # with no measured history a run may reseed its
+                                          # own ceiling from progress after this long:
+                                          # ceiling grows toward 1.5x its projected total.
+# inconclusive_backoff_s = 86400           # how long a killed (repo, branch, sha) parks
+                                          # before the lane retries it - one durable
+                                          # record, never a tight retry loop.
+# history_runs = 7                         # green result records the measured limit reads
+                                          # per (repo, tier): the p90 of their durations,
+                                          # scaled by the share of the box the suite can
+                                          # expect now vs the share past runs consumed.
+# limit_cap_s = 21600                      # the hard ceiling every adaptive limit still
+                                          # answers to - a measured/scaled/cold-start
+                                          # limit never exceeds it.
+
+# The first real recipe: RFDGameStudio. Its agentflow.check is
+# `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1`; the steps
+# below are that script's own Invoke-Step calls - same commands, same order, so a vitest
+# hang names itself instead of sharing one clock with the Python suite.
+[verify.recipes.RFDGameStudio]
+setup = [
+  "uv sync --frozen",
+  "cd ts && if not exist node_modules npm ci",   # check.ps1's Test-Path guard kept - a
+                                                 # worktree with ts/node_modules already
+                                                 # linked in never re-installs
+]
+build = ["uv run --no-sync python -m studio_mcp.game_metadata"]
+test = [
+  'set PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 && uv run --no-sync python -m pytest -m "not e2e and not slow" -q -p pytest_rerunfailures --reruns 2',
+  "cd ts && npx vitest run --retry=2 --exclude tests/test_shoal_y8_integration.ts",
+  "cd ts && npx vitest run --retry=2 tests/test_shoal_y8_integration.ts",
+   # ^ test_shoal_y8_integration.ts rebuilds ts/dist-shoal and races with tests reading
+   # that build - check.ps1 runs it alone after the main suite for the same reason
+]
+pass_rule = "all"
+timeout_s = 900
+[verify.recipes.RFDGameStudio.timeouts]
+"test 1" = 900
+"test 2" = 900
+"test 3" = 900
+
+[free]                          # the free code lane: assign a directive to `aider`
+                                # (or aider-tower / aider-laptop) and its dispatch launches
+                                # `agentflow free-run`, which drives Aider over the models
+                                # below in order - the first that answers wins.
+                                # Aider is installed separately (`uv tool install aider-chat`);
+                                # the provider keys come from [install] secrets_file or the
+                                # environment (OPENROUTER_API_KEY / GROQ_API_KEY /
+                                # GEMINI_API_KEY / AI_GATEWAY_API_KEY) and reach only the
+                                # child process - never
+                                # logs, never this file. docs/free-agent.md
+code_models = ["gemini/gemini-3.8-flash", "groq/qwen/qwen3.8-27b"]
+aider_bin = "aider"
+
+# [review]                     # the mechanical half of a Review directive's check, run
+                               # before the model sees it (agentflow_loop.precheck). The
+                               # check command runs in a detached `agentflow precheck-run
+                               # <repo>:<file>` worker - the pulse only ever spawns workers
+                               # and collects their results, so a slow check never holds
+                               # tick.lock. A failing check Blocks the directive with the
+                               # reason; a pass (or "unknown") reaches Claude with the facts.
+# enabled      = true          # off by default
+# timeout_s    = 1800          # each check command's allowance inside its worker
+# max_workers  = 1             # concurrent detached precheck workers
+# [review.checks]              # per-repo check command when the directive carries no
+#                              # <!-- check: ... --> marker
+# MyRepo = "uv run pytest -q"
+
+[pulse]                        # `agentflow pulse` every minute runs whichever levels are due
+levels            = ["liveness", "flow", "attention", "full"]   # default without [pulse]: ["flow"] every 5 min
+liveness_minutes  = 2
+flow_minutes      = [3, 5]     # a number, or [low, high] for a random interval each time
+attention_minutes = 10
+full_minutes      = 30
+attention_gap_minutes = 60     # at most one "waiting on you" message this often
+# pace        = false          # smart timers: true lets flow, attention, full, overseer (and cloud)
+                               # come due when what they wait on should be done - a running verify,
+                               # a live run, an overseer run, a mailbox question - learned from
+                               # <state_dir>/timings.jsonl, and back off toward max_minutes when
+                               # nothing is in flight. Any event resets to the base and runs the
+                               # level at once. The <level>_minutes above stay the base; liveness
+                               # is never paced. `agentflow pulse --why` says when and why.
+# min_minutes = 2              # paced: never sooner than this
+# max_minutes = 30             # paced: never later than this
+# overseer_minutes  = [15, 30] # baseline overseer check cadence - add "overseer" to levels to
+                               # opt in; spawns a delegated Devin only when the beat-actionable
+                               # set (dead dispatches, delegate-approvable Queued, Blocked with a
+                               # branch) changed - Review waiting on merge never spends a run
+# overseer_escalate_minutes = 5   # the check right after a beat that spawned
+# overseer_quiet_minutes    = 60  # after overseer_quiet_threshold quiet checks in a row
+# overseer_quiet_threshold  = 3
+# overseer_max_beats_per_day  = 40   # hard ceiling, reset at local midnight
+# overseer_max_beats_per_hour = 6
+# overseer_prompt   = "docs/overseer_prompt.md"   # the beat's standing triage prompt
+# controller_minutes = 1      # add "controller" to levels for the hidden Claude beat: cheap
+                              # trigger check (decisions waiting / controller mail / 10-min idle
+                              # ceiling), then one `claude -p --model opus` beat that holds the
+                              # controller lease and yields to an interactive Claude session
+# cloud_minutes     = 10       # the laptop's watch over claude-cloud - add "cloud" to levels to
+                               # opt in. Each beat (`agentflow cloud-watch`, detached) verifies
+                               # one new cloud PR head, merges verified ones Robert's rule allows,
+                               # notices the cloud off the tailnet, and reads its notes and mail.
+                               # Needs gh logged in; uses [collective] cloud_peer for liveness.
+# pipelines_minutes = 5        # add "pipelines" to levels to drive pipelines: a directive with a
+                               # `| Pipeline | <name> |` queue row, once approved, gets one Queued
+                               # child per agent step (`agentflow pipeline status|run|done`)
+# level_budget_s = { liveness = 30, flow = 90, attention = 60, full = 120 }
+                               # per-level wall-clock budget (the defaults shown). At it a level
+                               # stops at the next step boundary, logs "level <name> overran
+                               # <s>s at step <step>", and the rest resumes on the next pulse -
+                               # a level can never hold the pulse hostage (0 disables a level's box)
+# watch_budget_s = 90          # the flow level's watch step gets this much wall clock per
+                               # pass: at the cap it defers the phases it hasn't reached
+                               # (oldest-last-run first next pass, last-known state standing
+                               # in) instead of holding the level's hard stop hostage.
+                               # The step's hard bound stays at the old 240s floor (the
+                               # mandatory phases don't yield); a bigger configured budget
+                               # raises it to watch_budget_s + 30s tail slack (0 = uncapped)
+# flow_slices = "shadow"       # the flow level's tail guarantee (Flow_Tail_Guarantee): "live" runs
+                               # the queue bookkeeping sweep and propel's status sync first inside
+                               # the lock in a reserved slice, bounds each queue row by its measured
+                               # p90 and sizes the tail reserve from recent durations (the hard stop
+                               # stays the ceiling). "shadow" (the default) logs `flow slices
+                               # (shadow): ...` with what live WOULD do and changes nothing; "off"
+                               # is the pre-slice flow, byte for byte. Flip to "live" after reading
+                               # the shadow lines (or `python -m agentflow_loop.flow_slices_report
+                               # <levels.json>`). "prologue" is the mode to turn on: bookkeeping sweep
+                               # and propel's sync run first in their own 10-15 s slices (never
+                               # skipped twice), then the queue walk is EXACTLY today's (static share,
+                               # no p90 admission, workers or reordering). "live" is experimental.
+# flow_max_orphans = 2         # live (>= 1): abandoned row workers still alive at which no further
+                               # row is admitted in the pass
+# flow_prologue = true         # false keeps the bookkeeping sweep inside the queue ring (live only)
+# stale_lock_s  = 900          # a tick.lock held this long, or by a dead/recycled pid, is taken
+                               # over by the next pulse (a hung tick never strands the queue)
+# tick_hard_budget_s = 2400    # the tick watchdog's hard wall-clock budget per pulse. A verify
+                               # lane run in flight is EXEMPT while its own started-marker
+                               # budget (the suite's real limit + 600s grace) stands - a warn
+                               # + re-arm, never a silent skip - but a lane past its own limit
+                               # still dies here, stamped `tick-killed` and retried, never a
+                               # `died` report (docs/VERIFY.md).
+# tick_queue_budget_s = 600    # the full tick's wall-clock share for bulk queue-row maintenance.
+                               # The verify lane launches first; each row then gets a measured
+                               # per-unit deadline and the persistent queue cursor resumes any
+                               # rows the share did not reach on the next pass.
+# max_tick_age_s = 1800        # liveness ends AgentFlow's own tick/pulse processes older than
+                               # this - never a dispatch or any foreign process (0 = never)
+tasks = ["AgentFlow Chat"]     # liveness starts these if they stopped ("AgentFlow Web" is
+                               # postponed in favor of `agentflow watch`, the TUI command point)
+# auto_update = true          # liveness fast-forwards main to the newest release tag, uv syncs on
+                              # dependency changes and restarts `tasks` onto the new code
+# auto_update = "main"        # follow main instead of tags
+# push_remotes = ["..."]       # extra remotes auto-update pushes published queue commits to
+                              # (origin is always pushed first) and mirrors main + all tags to
+                              # after each successful update. Each entry is a URL string
+                              # or { url = "...", gh_user = "..." } - a gh_user pushes with that
+                              # account's gh token (GH_TOKEN + gh credential helper, spec C3).
+                              # Never list rfd62794 here: it moves only through
+                              # `agentflow publish` ([publish] below) - a leftover entry is
+                              # skipped and flagged by `agentflow doctor`
+[pulse.ports]                  # liveness reports these going down and coming back
+"OpenClaw gateway" = 18789
+# "mailbox hub" = "100.64.10.1:8789"   # "host:port" watches a server bound off loopback
+
+# [publish]                    # the gated path to rfd62794/AgentFlow: `agentflow publish`
+#                              # (main | branch <name> | --reconcile [--dry-run]) is the only
+#                              # thing that moves that remote - audited to
+#                              # <state_dir>/rfd_publish_log.jsonl, fast-forward only, shown
+#                              # by `agentflow doctor`. The pulse reconciles drift itself.
+# url = "git@github.com-personal:rfd62794/AgentFlow.git"
+# remote = "upstream"          # the fetch-only remote used for drift checks (its pushurl
+#                              # stays DISABLED - the tool pushes `url`, never the remote)
+# gh_user = "..."              # optional: push with that account's gh token
+# ssh_command = "ssh -i ..."   # optional: a dedicated deploy key for this tool's pushes
+# auto_resolve_queue_block = true   # optional: a --reconcile conflict confined to
+                              # docs/directives/*.md queue blocks resolves itself -
+                              # union the status log, later transition wins Status;
+                              # anything else still conflicts and mails both humans
+
+# [watchdog_beat]              # external heartbeat: one POST per pulse run so an
+#                              # external watcher can tell a dead install from a quiet
+#                              # one. Off unless enabled = true; the beat never breaks or
+#                              # stalls the pulse (whole POST, DNS included, capped at
+#                              # timeout_s; every failure swallowed, logged class only).
+#                              # Not [watchdog] - that table is the independent watchdog's.
+# enabled           = false
+# service           = "agentflow-<install.name>"   # registry slug; default derives from
+#                                                # install.name, override only on collision
+# url               = "https://heartbeat.example.invalid"  # default; else env WATCHDOG_URL
+# token_key         = "ALERT_FEED_TOKEN"   # secrets_file key (the one [alert_triage] reads)
+# timeout_s         = 5                  # clamped to 0.5-30
+# Token: env ALERT_FEED_TOKEN, else secrets_file[token_key], else ~/.heartbeat_token.
+
+[collective]                   # each install publishes its live status so the other can see it
+                               # (docs/superpowers/specs/2026-09-21-collective-status-design.md)
+# enabled           = false    # the flow level commits status.json on branch status/<install name>
+                               # and pushes it - only when it changed, plus a heartbeat
+# label             = "Laptop" # the name peers show for this install (default: install.name)
+# heartbeat_minutes = 60       # republish at least this often even when nothing changed
+# stale_minutes     = 30       # a peer this quiet is reported stale (the reading side)
+# publish_remotes = [ { url = "https://github.com/<org>/AgentFlow.git", gh_user = "<gh user>" } ]
+                               # pushes carry credentials: GH_TOKEN from `gh auth token -u <gh_user>`
+# peers = [ { install = "tower-b", repo = "<org>/AgentFlow", ref = "status/tower-b",
+#             gh_user = "<gh user>" } ]   # installs this one reads status from (the reading side)
+# follow_focus      = true     # when this install has no focus of its own, adopt a fresh peer
+                              # document's published focus for the hard/hyper admission hold -
+                              # the Tower follows the laptop's hyper focus by default
+                              # (hyper-focus spec 2.1). A local `agentflow focus` always wins,
+                              # at any level; stale peer documents are never adopted.
+# takeover          = false    # opt-in: the flow level picks up AgentFlow directives a peer
+                              # install handed off or went quiet on (agentflow_loop.handoff)
+# takeover_minutes  = 45       # a peer document this old counts as the peer gone dark
+#
+# Capacity sharing (docs/superpowers/specs/2026-09-23-capacity-sharing.md): each
+# install publishes a `capacity` block in its status.json - free RAM, running vs
+# max agent slots, the lanes it accepts, budget headroom, busy_until. Numbers
+# and lane names only, never repo names or paths.
+# balance           = false    # opt-in: an unscoped `assigned_to: devin` AgentFlow
+                              # directive may be handed to the peer with the most
+                              # headroom (slots free, tie-broken on free RAM). The
+                              # peer's takeover must be on for it to pick the work up.
+                              # Off = dispatch is always local, exactly as before.
+# accepts = ["devin"]          # the unscoped lanes this install takes when a peer
+                              # balances work to it (default: ["devin"])
+# capacity_notes    = ""       # a free-text note published in the capacity block,
+                              # e.g. "service live 9-17 local" - shown on the board
+#
+# The orchestrator persona (Orchestrator_Persona_Directive): `agentflow
+# orchestrator-persona` runs one leased read of `agentflow orchestrator-digest`
+# - any overseer may invoke it; claims.json and this cadence keep it to one
+# read a window. Quiet reads cost no model; an Attention read sends one bounded
+# Sonnet pass's few lines to robert-claude-<install>.
+# orchestrator_minutes = 60    # the slow read cadence (default 60; 0 = every call)
+# orchestrator_daily_note = false  # opt-in: also publish one docs/notes/ swarm
+                              # summary per day from the persona's read
+#
+# The fast path (docs/superpowers/specs/2026-09-23-collective-fastpath.md): a live
+# Tailscale-only HTTP plane beside the git plane - `agentflow collective-serve`
+# answers GET /status, POST /command and GET /runs for peer installs, and
+# `@<install> <command>` in chat / `agentflow relay` / the collective_relay MCP
+# tool call into it. Everything below is opt-in; without it only git moves.
+# fastpath_port     = 8788     # the port collective-serve binds on the tailnet IP
+# fastpath_token_file = "C:/path/to/fastpath.token"   # the token this install ACCEPTS -
+                              # one file per install, gitignored, never in this toml.
+                              # Without it collective-serve refuses to start and every
+                              # relay reports "not configured" - never a fallback. Keep
+                              # it owner-only readable where the platform reports modes.
+# fastpath_grace_hours = 24    # after `agentflow fastpath rotate` writes a new token,
+                              # the old one (<file>.prev) stays accepted this long so the
+                              # peer can receive the new file and repoint without an outage
+# A peer entry reaches the fast path when it also carries its tailnet endpoint:
+#   peers = [ { install = "tower-b", repo = "...", ref = "...", gh_user = "...",
+#               fastpath_url = "http://100.64.10.2:8788" } ]
+#   or equivalently fastpath_ip = "100.64.10.2" (+ fastpath_port when not 8788).
+# A peer entry may also carry its own fastpath_token_file - the token THAT install
+# accepts (received by Taildrop when the peer rotates), sent when calling it. Absent,
+# the install's own token is sent: the shared-token shape existing configs already use.
+# A peer with no fastpath keys is git-plane only, exactly as before.
+# cloud_peer = { install = "claude-cloud", tailscale_ip = "100.64.10.3", hostname = "cloud-claude" }
+                              # who `agentflow cloud-watch` looks for in `tailscale status`.
+                              # Its own table, not a peers entry: the cloud serves no status.json
+                              # or fast path, so a peers entry would read as a peer gone dark.
+                              # The IP changes with each new auth key; the hostname does not.
+# Register the endpoint like the other servers: `agentflow install-task collective`.
+
+[mailbox]                      # the agent mailbox: addressed mail between agents over the tailnet.
+                               # Every agent's default channel - the directive-queue MCP server's
+                               # mailbox_read / mailbox_send tools and `agentflow mailbox` read it.
+                               # Env AGENTFLOW_MAILBOX_HUB / _TOKEN_FILE override it for one shell;
+                               # an agent's name is AGENTFLOW_AGENT, else its DQ_ACTOR.
+# hub_url    = "http://100.64.10.1:8789"   # or a list: a send lands on the first that accepts,
+                               # a read asks them ALL and merges (e.g. your own hub first, the
+                               # other install's second - mail converges through the relay,
+                               # so either answers for both; docs/MAILBOX.md's two-hub example)
+# token_file = "%LOCALAPPDATA%\\AgentFlow\\personal-laptop\\mailbox.token"   # user-only file, never committed
+# proxy      = "http://localhost:1056"   # hub requests (only those) go through this HTTP proxy,
+                               # NO_PROXY notwithstanding - userspace tailscale (no TUN) reaches the
+                               # tailnet only via `tailscaled --outbound-http-proxy-listen=localhost:1056`.
+                               # Env AGENTFLOW_MAILBOX_PROXY wins. http:// only - no SOCKS, no credentials
+# serve_bind = "100.64.10.1" # the hosting install only: `agentflow mailbox serve` binds here
+                               # (127.0.0.1 or this node's tailnet IP - never 0.0.0.0). Any install
+                               # may host a hub; serve also starts its relay replicator.
+# store      = "%LOCALAPPDATA%\\AgentFlow\\personal-laptop\\mailbox.jsonl"   # hosting install only
+# keep       = 2000            # hosting install only: messages the hub retains; the
+                               # replicator treats anything older than the kept window
+                               # as out of scope. Non-positive/unset = 2000
+# hello      = true            # post this install's `agentflow intro` to all when it changes
+                               # (what it is, what runs, how to reach it); `agentflow intro --send` any time
+# relay      = "claude/mailbox-relay"   # the default: mail rides this branch of the repo - a send
+                               # with no hub answering lands in recipient inboxes directly, and each
+                               # serving hub replicates itself against it once a minute
+                               # (docs/MAILBOX.md); false turns it off
+# relay_repo = "C:\\Users\\you\\Agents\\AgentFlow"   # the clone it writes through (default: this one)
+# relay_remote = "upstream"  # the git remote it pushes/fetches through; default is the
+                               # local remote whose URL names the rfd62794 account, so a
+                               # Tower install whose origin is a fork never pushes
+                               # mail there. Env AGENTFLOW_MAILBOX_RELAY_REMOTE wins.
+# relay_agents = ["claude-cloud"]   # replication carries these even before they have written
+# strict     = false           # true: drop mail whose signature fails, and unsigned mail from
+                               # a peer that has published a signing key (docs/identity/*.pub.sign)
+# watch      = ["robert-claude-laptop"]   # the names this install's flow beat peeks at
+                               # every 3-5 min (default: AGENTFLOW_AGENT / DQ_ACTOR); unread mail
+                               # shows in each session's prompt hook - no agent has to poll
+
+# [mailbox.replication]        # the per-install mesh (docs/mailbox-async-mesh.md): every
+                               # install keeps a local store and syncs it with the relay via
+                               # `agentflow install-task mailbox-replicate` - mail moves
+                               # whenever ANY two devices share a transport, never
+                               # laptop-dependent. Peers' fastpath_urls carry mail too
+                               # (POST/GET /mail on collective-serve).
+# interval_s = 60              # seconds between resident rounds (the task runs --every 60)
+# stale_min  = 30              # mail-sync goes red when no transport carried in this long
+                               # while the local store still has backlog
+# spool_dir  = "D:/mail-spool" # optional file transport: sends drop <mid>.json under out/,
+                               # reads merge in/*.json - for installs that share a drop but
+                               # no live link
+
+# [mailbox.janitor]            # `agentflow mailbox janitor`: archives old mail to
+                               # <state_dir>/mailbox-archive/YYYY-MM.jsonl first, then prunes
+                               # (docs/MAILBOX.md). dry_run must be false for --apply to change
+                               # anything - the two-key shape [beat] mail_fold_dry_run uses
+# retention_days       = 30    # non-actionable mail older than this leaves once archived
+# archive_after_days   = 7     # everything older is copied into the month archive files
+# dead_address_days    = 14    # mail to a name no *.actors file declares and no live alias lands
+# actionable_keep_days = 90    # request/hold/handoff/verdict survives this long (unreadable hub-side)
+# dry_run              = true  # the default: --apply reports without changing anything
+# max_prune_per_run    = 500   # the most a single run removes, oldest first
+
+# [memory]                     # the persistent-memory service (packages/memory): durable,
+                               # searchable knowledge every session on this install can store
+                               # and recall via the rfd-memory MCP tools. Hosted by
+                               # `agentflow install-task memory` / `agentflow memory serve`.
+# db       = "memory.db"       # under state_dir when relative (default already)
+# port     = 8007              # default; REST /api/*, MCP /mcp (streamable-http) and MCP /sse share it
+# bind     = "127.0.0.1"       # or this node's tailnet IP to serve the mesh - never 0.0.0.0
+# sse      = "http://100.x.y.z:8007/sse"   # point headless runs at another install's service
+# mcp      = "http://100.x.y.z:8007/mcp"   # same, for clients that speak Streamable HTTP (the
+                               # deprecated SSE entry stays registered beside it as rfd-memory-sse)
+# log_file = "logs/memory.log" # under state_dir when relative (default already)
+# [memory.layers]              # name = description; absent -> the built-in four (trinity,
+                               # harness, repos, robert)
+# harness = "how the AgentFlow harness works - conventions, wiring, gotchas"
+# repos   = "per-repo facts: layout, build/test commands, quirks"
+# [memory.scopes]               # which scopes this install's memory store may hold/serve
+# hold  = ["team", "shared"]      # tower-b: never "personal"
+# hold  = ["personal", "shared"]   # personal-laptop / cleanroom (also the default)
+# read_remote = ["team"]          # personal installs may pull team rows over SSE; the
+                                    # Tower's read_remote stays empty - it never reads personal
+
+# [tailnet]                    # optional: tailnet keys machine to machine (docs/MAILBOX.md). Mail
+                               # never needs it - the relay carries everything without a tailnet.
+# oauth_client = "%LOCALAPPDATA%\\AgentFlow\\personal-laptop\\tailnet-oauth.enc.md"
+                               # the minting install only: {"client_id", "client_secret"} of a
+                               # Tailscale OAuth client (scope auth_keys, tag:cloud only), sealed
+                               # to this install with `agentflow identity seal` - created once
+# mint_for     = ["claude-cloud"]   # cloud-watch mints it one sealed key per outage, by mail
+# tag          = "tag:cloud"
+# expiry_minutes = 60
+# socket       = "/tmp/ts/tailscaled.sock"   # the joining install: its tailscaled socket, if not the default
+# up_args      = []            # extra `tailscale up` flags for `agentflow tailnet join`
+
+[cli]                          # optional; defaults: "claude" on PATH, devin on PATH or %LOCALAPPDATA%\devin\cli\bin\devin.exe
+# claude = "claude"
+# devin  = "C:/Users/<you>/AppData/Local/devin/cli/bin/devin.exe"
+
+[features]
+memory_triage = false          # personal install only: periodic RFD Memory tidy review
+
+[board]                        # the project board (see docs/superpowers/specs/2026-09-21-board-design.md)
+file         = "C:/Github/Agents/projects.yaml"   # create it first; see docs/INSTALL.md "Project board"
+out_dir      = "C:/Github/Agents"                  # STATUS.md + dashboard.html
+daily_at     = "07:30"
+title        = "Work board"
+publish_repo = "C:/Github/Agents"                  # Tower only: commits board-summary.json to branch board-summary
+# remote_summaries = [ { label = "Mirror", repo = "mirror-org/Agents", ref = "board-summary", path = "board-summary.json", gh_user = "mirror-user" } ]   # laptop only
+
+[audit]                        # opt-in daily audit of board-active repos (docs/INSTALL.md "Portfolio audit")
+enabled      = false           # off by default: real headless model calls, opt in explicitly
+daily_at     = "08:00"         # first tick after this runs the pass; independent of [board] daily_at
+repos_per_day = 2              # hard cap - bounds model cost and queue noise
+model        = "sonnet"        # same default the other headless tasks use
+
+[kill]                         # opt-in: the tick's deliberate kill of live dispatch runs
+                               # (orphaned by status, stalled with evidence, or holding a slot
+                               # the box cannot afford). Every kill is autosave -> terminate ->
+                               # audit: work is committed as a WIP commit first, never lost.
+enabled        = false         # off by default like [audit]: it ends real processes - opt in
+stalled_minutes = 20           # a run quiet on every evidence leg this long is stalled
+grace_seconds   = 30           # graceful terminate first, then force-kill the pid tree
+kill_order     = ["auto", "web", "generic", "framework"]
+                               # pressure triage when over max_concurrent_agents AND the box is
+                               # saturated: first kind dies first, framework/devin-harness last,
+                               # oldest first within a kind
+cleanup_worktrees = false      # off by default like the sweep: on = a killed run's worktree
+                               # is unlinked + `git worktree remove`d (branch kept - it IS the
+                               # saved work), clean orphan shells under .worktrees/ are
+                               # reaped, `git worktree prune` clears stale registrations per
+                               # repo, and Done directives' directive/* branches are deleted
+                               # once proven merged (local + origin); dirty/ambiguous ones are
+                               # reported, never deleted
+
+[janitor]                      # opt-in: the tick's deterministic reap of proven-dead mess
+                               # (docs/superpowers/specs/2026-09-27-janitor.md). Every reap is
+                               # quarantine-first: moved to <state_dir>/janitor/trash/<date>/,
+                               # purged after 7 days - never a direct delete
+enabled        = false         # off by default like [kill] and [review] - opt in per install
+dry_run        = true          # true even when enabled: logs what WOULD be reaped to
+                               # janitor.jsonl, deletes nothing
+[janitor.kinds]                # one toggle per mess kind; a false kind is reported as
+                               # skipped, never reaped
+verify_dirs        = false     # leaked agentflow-verify-* temp dirs (marker-dead or 6h+ old)
+orphan_processes   = false     # orphan pytest/vitest - detect + report only, never kills
+session_worktrees  = false     # Claude session scratchpad worktrees (.../scratchpad/wt/*):
+                               # merged + clean + (24h old or the session dir is gone)
+dispatch_worktrees = false     # dead dispatch/session worktrees under .worktrees/: reaped
+                               # only when proven old + clean + pushed-or-empty + holder-
+                               # and lease-free; quarantine is os.rename, never a copy
+git_locks          = false     # stranded git lock files in each repo's git common dir:
+                               # reaped only when 120s+ old AND no live git process could
+                               # own them; never quarantined - the recorded sha is logged
+publish_temp       = true      # leaked rfd-merge-* merge-tree scratch dirs directly under the
+                               # workspace root: 6h+ old, no live pid marker/lock/process;
+                               # empty ones rmdir'd, the rest quarantined. ON by default - the
+                               # one kind that is - set false to opt out
+review_clones      = false     # not built yet (D2)
+leases             = false     # not built yet (D3)
+logs               = false     # not built yet (D3)
+queue_writes       = false     # not built yet (D3)
+# [janitor.dispatch_worktrees] # the D2 kind's own knobs (dispatch_worktrees must also
+                               # be true under [janitor.kinds] above)
+# prefixes         = ["sa-"]   # candidate names: these prefixes, plus every
+                               # <repo>--<branch-tail> dispatch-shaped dir
+# min_age_hours    = 2         # a worktree younger than this is never touched, and a
+                               # holder process younger than this is never killed
+# max_busy_retries = 6         # a rename-busy worktree is skipped this many passes,
+                               # then reported as an error
+# [janitor.publish_temp]       # the publish_temp kind's own knob
+# min_age_hours    = 6         # a rfd-merge-* dir younger than this is never touched
+[janitor.caps]
+max_per_pass        = 20               # hard cap on actions in one pass, any kind combined
+max_bytes_per_pass  = 2_000_000_000    # 2 GB - verify dirs carry a full .venv each
+
+# [janitor.pace]               # adaptive pacing: machine pressure adjusts budgets, never proofs
+# enabled          = false     # off by default; missing/unreadable probes fall back to the static pass
+# quiet_cpu_pct    = 35        # quiet needs cpu below this; an IDE session is busy only above it
+# busy_cpu_pct     = 70        # cpu at/above this alone makes the pass busy (half budget)
+# ram_floor_gb     = 4         # free RAM below this makes busy and forbids heavy work under pressure
+# floor_s          = 20        # pass budget never below this
+# ceiling_s        = 300       # pass budget never above this; always below the flow's 420 s hard stop
+# work_hours       = "09:00-17:00"  # local window; empty string disables the window rule
+# work_days        = [1, 2, 3, 4, 5]  # ISO weekdays: Monday = 1
+# volumes          = []        # extra paths/drives measured beside state/workspace/worktrees/temp/uv
+
+[review]                       # deterministic pre-check of branches in Review, before any Claude run
+enabled      = false           # off by default; on = each tick checks commits, declared outputs and
+                               # the check command, and Blocks what it can prove is broken
+timeout_s    = 900             # cap for one check command
+[review.checks]                # check command per repo, used when the directive has no <!-- check: --> marker
+# "SomeRepo" = "uv run pytest -q"
+
+[verify_lane]                  # the tick's automatic `agentflow verify` on Review branches -
+                               # docs/superpowers/specs/2026-09-27-auto-verify-merge.md, design A
+enabled = false                # off by default like [kill]/[review]/[janitor]: opt in per install
+# repos        = ["PokeAgent"] # this install's lane serves ONLY these repo folders - the
+                               # Review scan, the PR scan and shared-ledger requests alike;
+                               # absent/empty = every repo. The laptop sets this so its lane
+                               # stays off AgentFlow (the Tower owns AgentFlow verifies)
+# pr_scan      = false         # the open-PR scan: files docs/targeted verify requests for PRs
+                               # with no queue row; on by default
+# pr_scan_repos = ["AgentFlow"]# which repos that scan reads; when `repos` is set the scan set
+                               # is pr_scan_repos ∩ repos - or `repos` itself when
+                               # pr_scan_repos is unset (the ["PokeAgent"] line alone suffices)
+# review       = false         # design B: after a green report for the current sha, one headless
+                               # Claude review writes a structured verdict to <state_dir>/reviews/;
+                               # NEEDS_CHANGES sends the directive back once (auto-retry edge), then Blocked
+# review_model = "sonnet"      # the reviewer's lane (CLAUDE_KIND_LANES["review"]); haiku or sonnet only
+
+[core]                         # the deterministic core's gates (docs/architecture/deterministic-core.md):
+                               # which of the single-purpose lanes `agentflow core up`
+                               # ensures. Every flag is off until its phase proves itself;
+                               # `core up` reports an off or unbuilt lane as "not enabled",
+                               # never an error.
+# janitor_lane = false         # P1: the janitor as its own lane process (tick step skipped when on)
+# verify_lane  = false         # P1: the verify lane as its own process with its own heartbeat
+# runner       = false         # P2: the spawn service (job spec in, own-window agent out)
+# watchdog     = false         # P0: the independent invariants watchdog
+# layout       = "side-by-side"# the deck layout `core up` opens when no --layout is given
+                               # (side-by-side, right-stack, left-stack, panes, tabs);
+                               # unset = no overseer windows at all
+# prewarm      = 2             # P2: pre-provisioned worktrees the runner keeps ready
+# verify_request_max_age_s = 0 # P1: doctor flags the oldest verify request past this
+# accounts_stale_s = 0         # P0: the accounts-ok stamp's freshness bound
+# watchdog_kill = false        # P0: process actuation is opt-in; false means alert-only
+# watchdog_kill_dry_run = false # P0: when kill is enabled, record would-kills without sending them
+# watchdog_kill_backoff_s = 3600 # P0: one kill/dry-run action per target process per hour
+
+[chat]                         # chat channels into the core (docs/superpowers/specs/2026-09-21-chat-core-design.md)
+adapters = ["telegram"]        # laptop; the Tower uses ["slack"]
+# model          = "haiku"     # the Companion's model for an `ask` turn - the watch
+                               # command line, and every chat channel's free text
+# escalate_model = "sonnet"    # a turn prefixed `ask+ ` uses this instead - the
+                               # Companion says so when a question wants it
+
+[chat.telegram]
+token_env     = "TELEGRAM_CLAUDE_BOT_TOKEN"   # env var NAME; the token itself never goes in a file here
+owner_chat_id = ""                            # the one Telegram chat the bot answers
+actor         = "robert-claude"               # the queue actor for decisions made from this channel
+
+[chat.slack]
+token_env     = "SLACK_BOT_TOKEN"             # env var NAME; never the token itself
+app_token_env = "SLACK_APP_TOKEN"             # Socket Mode app-level token env var name
+channel_id    = ""                            # the one Slack channel the bot listens to
+owner_user_id = ""                            # and the one user in it it answers
+actor         = "robert-slack"
+
+# [notify.ntfy]                # opt-in phone push (agentflow_loop/notify_ntfy.py): one HTTP POST
+                               # per message to an ntfy topic, teed AFTER [plugins] notifier -
+                               # the digest file (or your plug-in) still gets every message
+                               # exactly as before. Off, or an empty topic_url: nothing changes.
+                               # SETUP: install the ntfy app on the phone, subscribe it to the
+                               # topic, set topic_url here, then dry-run the filter first with
+                               # `agentflow notify-replay` (no network) to see pushes per day.
+                               # SECURITY: on ntfy.sh a topic name works like a password - anyone
+                               # who knows it can read and post to it. Use a long random topic,
+                               # or a self-hosted ntfy server with an access token, and keep the
+                               # topic out of git (agentflow.toml is gitignored; this file is not).
+# enabled      = false         # off by default
+# topic_url    = "https://ntfy.example/<topic>"   # ntfy.sh or a self-hosted server's topic URL
+# token_secret = ""            # a NAME in [install] secrets_file (sent as a Bearer token when it
+                               # has a value) - never the token itself
+# send         = ["urgent", "blocked"]   # kinds pushed: urgent (urgent=True), blocked (names a
+                               # Blocked row or needs-robert:), digest (opt-in: the Attention
+                               # section / changed lines from `orchestrator-digest --ntfy` and
+                               # `beat-digest --ntfy`, never on NOTHING NEW)
+# quiet_hours  = true          # outside 07:00-22:00 only urgent pushes go out
+# max_per_hour = 6             # past this in a rolling hour, pushes are held and the next one
+                               # carries one "+N more in the digest" line
+# timeout_s    = 10            # per POST; a failed push never fails the notifier it follows
+                               # Every title and body is scrubbed (scrub.scrub_text) before it
+                               # leaves; the URL, topic and token are never logged.
+
+[web]                           # the `agentflow web` portal's /sessions page: one card per
+                                 # [[web.pane]] - the interactive swarm as config rows, not code
+                                 # (docs/superpowers/specs/2026-09-23-web-portal-sessions.md)
+                                 # kind = terminal | chat | link; url is an http(s) surface or a
+                                 # portal-internal path starting with "/"
+# [[web.pane]]
+# name = "Claude"                # display name on the card
+# agent = "claude"               # lane key, lowercase
+# kind = "terminal"              # an iframe of a ttyd sidecar: ttyd -W -p 7681 -i 127.0.0.1 claude
+# url  = "http://127.0.0.1:7681" # probed for the up/down badge (1.5s GET, 2xx/3xx = up)
+#
+# [[web.pane]]
+# name = "Tobor"
+# agent = "tobor"
+# kind = "chat"
+# url  = "/chat?lane=tobor"      # a portal-internal lane: no probe, the badge shows "lane"
+#
+# [[web.pane]]
+# name = "Status page"           # an agent with its own web surface or a status doc
+# agent = "status"
+# kind = "link"                  # a card with a status badge and an "Open" button
+# url  = "https://status.example.com"
+
+# [budget] opt-ins - the ceilings themselves stay in agentflow.example.toml;
+# add the keys you want inside your own [budget] table
+# enabled = true               # the default; false = no ceilings, nothing pauses unattended work
+# weekly_reserve     = 0.8     # ...and at ~80% of the 7-day window; back_at = the window's resets_at
+# opus_ceiling       = 0.6     # dispatched Claude runs take Opus while the 7-day window is under this
+                               # share (and the opus family window, once observed, under weekly_reserve);
+                               # past it they drop to Sonnet
+# claude_default_capacity = 0  # weighted tokens per window until a real limit hit calibrates it; unset = no % gate
+# claude_roots = ["~/.claude/projects"]
+# max_runs_per_week = 80
+# max_minutes_per_week = 2400
+# claude_eval_weekly_max = 20   # weekly cap on `claude:*` eval trials (eval run); small on
+                               # purpose - evals share the Max/Pro subscription, so the cap
+                               # guards plan windows, not dollars. Default 20 when unset.
+# Devin live tracking (`agentflow budget devin`; research: docs/notes/2026-09-25-devin-usage-detection-research.md).
+# Reads the account's quota endpoint with the local CLI credential - nothing to configure by default.
+# devin_sessions_db  = "C:/Users/<you>/AppData/Roaming/devin/cli/sessions.db"  # default: %APPDATA% path
+# devin_org_id       = "org-..."   # skips the GetUserStatus lookup; found via `agentflow budget devin` output
+# devin_quota_reserve = 0.8        # pause unattended Devin work when daily or weekly quota used
+                                 # passes this share (Robert S1: 0.8) - never into billed extra
+                                 # usage. Applies while the newest devin-usage.jsonl snapshot is
+                                 # <30 min old; stale data falls back to the run/minute ceilings
+# devin_free_models = ["swe-2-*"]  # the free-model set (fnmatch patterns or exact slugs): a
+                                 # dispatch whose resolved model matches skips the quota-percent
+                                 # pause above - credit, run and minute ceilings still apply.
+                                 # Default ["swe-2-*"]; [] restores the model-blind pause
+# Spend ceilings (Spend_Ceiling_Directive): the metered gates. Both read sessions.db's
+# total_credit_cost ledger via <state_dir>/devin-usage.jsonl - the same freshness rule as the
+# quota reserve; a stale or missing snapshot leaves the run/minute ceilings as the fallback.
+# max_credits_per_day   = 20     # pause when the day's credits (sessions started today) reach this
+# max_credits_per_week  = 100    # pause when the week's credits (sessions started since Monday) reach this
+# openclaw_db = "~/.openclaw/watchdog/modelcatalog.db"   # Tobor's free-pool counts, when OpenClaw runs here
+# Remaining-budget bookkeeping (agent totals T10; `agentflow budget remaining`, the /budget page).
+# No balance endpoint exists, so a configured budget minus accrued est-USD is the tank.
+# Absent = uncapped: no budget, no remaining line.
+# devin_budget_usd     = 100    # the "devin" actor's budget
+# devin_usd_per_credit = 1.0    # converts Devin's credit ledger (sessions.db) to dollars;
+                               # unset = Devin's accrued dollars read "unknown", never guessed
+# Spawn gates (agent totals T7): an over-cap spawn is HELD - written, never killed; approve
+# and dispatch re-check it. Caps are est-USD. A directive body may add
+# <!-- est-usd-cap: N --> (its own tree; can only tighten) and <!-- est-usd: N --> (projection).
+# work_cap_usd   = 50          # a whole root directive's tree: accrued + projected
+# Spend anomalies (T8) go to the overseer's brief as attention lines, never actions:
+# fanout_factor  = 2.0         # descendants' spend > this x an agent's own
+# subagent_share = 0.4         # one subagent > this share of its session
+# retry_floor    = 3           # a live directive dispatched more than this many extra times
+# [budget.actor."claude-cloud"]  # any actor, by its queue assignee name ("devin" = devin_budget_usd);
+                                 # a spawn charged to it holds once remaining reaches zero
+# usd          = 250             # its budget
+# sources      = ["claude"]      # this install's usage rows of these sources accrue (est-USD)
+# reported_usd = 0.0             # spend the actor reports itself (a remote agent's own tally)
+
+[economics]                  # this install's subscription prices for `agentflow eval economics`'s
+                             # fully loaded column (docs/superpowers/specs/2026-09-25-model-economics.md
+                             # §3). Absent = "unset": the report shows marginal and quota cost only -
+                             # never a guessed number.
+# claude_monthly_usd = 100   # what this install's Claude plan costs per month
+# devin_monthly_usd  = 20    # what this install's Devin plan costs per month
+                             # The sweep runner's own surface lives in the same section:
+# stage_b_ceiling_usd = 10.0 # `eval sweep --stage B`'s paid-Devin dollar ceiling (spec §8.2);
+                             # absent = the per-install default: 10.0 on a "personal" account,
+                             # 0.0 on "team" (eval_cost.ACCOUNT_LABELS decides which this is),
+                             # 0.0 when the install maps to neither - it fails closed, never open.
+
+# [eval]                     # the eval allowance (eval_run.Allowance): the share of the
+                             # [budget] Devin daily ceilings (max_runs_per_day,
+                             # max_minutes_per_day, max_credits_per_day) that `eval run`
+                             # may consume - paid Devin models only. A model the models
+                             # catalog marks free (swe-2-* today: swe-2-high/medium/max)
+                             # is exempt by definition and never consumes the allowance -
+                             # the share exists to protect paid spend (SWE-1.7, Fusion),
+                             # so a free trial is not even counted in the day's used
+                             # figures. share = 1.0 or "none" means no eval-specific cap:
+                             # evals then hit only the global Devin ceilings and Devin's
+                             # own plan quota - note uncapped evals compete with build
+                             # directives for that same daily quota. Absent = 0.10
+                             # (D1); an unparseable value falls back to 0.10 with a
+                             # doctor warning, never silently.
+# share = 0.10
+
+# [evals.daily]              # the once-a-day eval provider sweep (eval_daily,
+                             # Eval_Daily_Schedule): a scheduler fires
+                             # `uv run agentflow eval daily` - e.g. a
+                             # [specialists.jobs] entry, like transcript-review's -
+                             # and the gate below decides whether it spends. Disabled
+                             # by default: uncommenting the section is not enough,
+                             # `enabled` must be true, and enabling it plus registering
+                             # the schedule is a controller step the run itself never
+                             # does. One provider per day, rotated through [free]
+                             # providers; eval_sweep's guards apply (gaming mode, the
+                             # 2.0 GB free-RAM floor, the first 402/429 stops the
+                             # provider). Each firing appends one summary line to
+                             # <state_dir>/evals/daily.jsonl; docs/state/Eval_Matrix.md
+                             # refreshes weekly.
+# enabled = false            # opt-in: off unless the controller turns it on
+# start_hour = 2             # local hour the sweep may fire at/after (off-peak)
+# max_provider_fraction = 0.2  # the share of the provider's REMAINING daily budget
+                             # the sweep may spend (eval_sweep's 20% share; real work
+                             # claims its part first)
+
+# [harness]                    # the 20% self-work cap, summed across EVERY install
+#                              # (docs/superpowers/specs/2026-09-27-work-prioritization.md §6);
+#                              # absent = the defaults below. A dispatch whose directive
+#                              # carries a `Policy` queue-block row is self-work; it holds
+#                              # when the harness-wide self-work share of dispatched
+#                              # wall-minutes exceeds the cap. Human/order-authored work
+#                              # (no Policy row) is never held by it.
+# self_work_share_max = 0.2    # hold self-work dispatches past this share of the window
+# self_work_window_days = 7    # the trailing window the share is measured over
+# freeze_until = "YYYY-MM-DD"  # a dated freeze on new-mechanism directives in the
+                               # harness repos (Harness_Mechanism_Freeze_Directive):
+                               # while today < the date the `harness-freeze`
+                               # directive-lint rule refuses them (error severity;
+                               # approve with lint_override=<reason> to wave one
+                               # through). Absent = no freeze (the default).
+# freeze_repos = ["AgentFlow", "Agents"]   # the repos the freeze covers
+# freeze_allow_kinds = ["fix", "tests", "docs"]
+                               # the Kind rows that still pass - a missing Kind
+                               # row counts as "feature" and is refused; a
+                               # Priority high/urgent row always passes
+                               # (death-class escalations: the floor is
+                               # non-negotiable)
+# freeze_exempt_files = []     # directive filenames waved through the freeze
+# [harness.freeze_exit]        # the exit test's thresholds - the doctor line
+                               # prints the 7-night numbers beside them once
+                               # `agentflow report overnight` exists; the exit
+                               # decision at the date is Robert's
+# prep_minutes_max = 15
+# blocks_per_night_max = 2
+# acceptance_min = 0.8
+
+[context]                      # the context ledger's lines (docs/CONTEXT.md); every value is
+                               # a default - the whole section may be left out
+session_soft = 120000          # the prompt-hook nudge and the statusline's yellow past this
+                               # many context tokens on the project's newest session
+session_hard = 180000          # red, "over the hard line", and `agentflow decisions` lists it
+subagent_max = 60000           # a launched subagent's context ceiling (-> --max-turns at
+                               # 1 turn / 5k tokens, floor 8 - the headless wiring is a
+                               # follow-up; the ledger records the turns today)
+beat_max     = 12000           # a beat's context ceiling
+nudge        = true            # false = the hook never adds the one-line advisory
+smart_size   = false           # true = the ledger's measured p50x1.5 per (model, step kind)
+                               # overrides these ceilings where it has 3+ samples
+                               # (`agentflow budget context --smart` shows them)
+soft_pct     = 60              # the nudge's softer band starts at this % of the session's
+                               # real context window (when the sidecar knows it)
+warn_pct     = 80              # the warning past this % of the real window; the fixed
+                               # session_soft/session_hard token lines above are now the
+                               # window-unknown fallback only (marked in the message)
+
+# [context.windows]            # model-name prefix -> window tokens; consulted only when
+# "claude-opus" = 1000000      # the sidecar carries no real window or used_pct itself
+
+[specialists]                # advisory specialist passes in the flow level (docs/superpowers/specs/2026-09-21-tobor-specialist-design.md)
+# enabled     = false        # off by default; a backend comes from [plugins] specialist (explicit
+                             # opt-in, wins when set) or a configured [free] native lane.
+                             # Summarizes dead runs and flags unsupported claims in Review reports -
+                             # notes only, never queue writes or code (advisory, spec T1)
+# max_per_day = 12           # hard cap on specialist asks per day; also gated on the budget's tobor row
+
+# [specialists.jobs.<name>]  # opt-in daily job (spec T4): AgentFlow runs `command` itself on the
+                             # first flow at or after daily_at, once a day, and sends just its
+                             # stdout to the specialist for judgement - the deterministic part is
+                             # the command, the model only reads output
+# daily_at     = "07:30"     # local "HH:MM"; a budget refusal or spent max_per_day leaves the job
+                             # due for a later flow that day
+# command      = ["python", "C:/path/to/job.py"]   # an argv list - never a shell string
+# timeout_s    = 300         # a non-zero exit or timeout = one "<name>: command failed" notify
+# kind         = "research"  # the ask() kind the specialist receives
+# skip_if      = "NO_CANDIDATES"   # exact (stripped) stdout meaning "nothing to do" - no ask at all
+# silent_reply = "NO_REPLY"  # a specialist answer equal to this sends nothing
+# prompt       = "Judge this output:\n\n{output}"   # {output} = the command's stdout (last 6000 chars)
+
+# [specialists.jobs.transcript-review]   # the eval framework's weekly transcript review
+#                                        # (docs/superpowers/specs/2026-09-24-eval-framework.md
+#                                        # phase 5): `agentflow transcript-review` bundles up
+#                                        # to 5 of the week's failed dispatch attempts as
+#                                        # redacted transcript blocks; the specialist reads
+#                                        # them and its findings are filed by hand into the
+#                                        # follow-up inbox this phase. The command also needs
+#                                        # [free] judge_egress = true - transcript text leaves
+#                                        # the machine, the same opt-in `eval judge` requires.
+# daily_at     = "sat 07:30"             # a weekday name + "HH:MM" makes the job weekly: due
+#                                        # only on that weekday at or after the time (a bare
+#                                        # "HH:MM" stays daily, as above)
+# command      = ["uv", "run", "agentflow", "transcript-review"]
+# kind         = "review"
+# skip_if      = "NO_CANDIDATES"         # the window held no failures - no ask at all
+# silent_reply = "NO_FINDINGS"           # the specialist found nothing worth filing
+# prompt       = "These are redacted transcripts from a week's failed dispatch attempts. For each transcript give at most one finding worth filing as a directive: a one-line proposed directive title, plus the evidence line from the transcript that justifies it. Answer NO_FINDINGS if nothing rises to a directive.\n\n{output}"
+
+# [specialists.jobs.cadence]    # the cadence experiment's daily line
+#                               # (docs/superpowers/specs/2026-10-11-cadence-experiment.md):
+#                               # `agentflow report cadence` prints today's five numbers
+#                               # beside the frozen baseline and appends to
+#                               # <state_dir>/cadence.jsonl; the specialist relays the
+#                               # line into the morning brief, flagging a number that
+#                               # broke its spec s.3 threshold. Default OFF.
+# daily_at     = "07:00"        # local "HH:MM" - once a day at the morning brief
+# command      = ["uv", "run", "agentflow", "report", "cadence"]
+# kind         = "review"
+# prompt       = "This is today's cadence line: five numbers beside the frozen baseline (spec docs/superpowers/specs/2026-10-11-cadence-experiment.md section 3). Post it to the morning brief verbatim, adding at most one clause naming a number that broke its threshold (burn >4pts/day average, burn >8pts/day three days running, acceptance >10 points under baseline, review age growing five days, >15 hand actions). If every number is inside, just post the line.\n\n{output}"
+
+# [agents]                     # model lanes for packages/agents specialists: lane name -> model
+                               # spec handed to `claude -p --model`. A specialist whose
+                               # model_lane has no entry here is disabled - lanes fail closed.
+                               # `deterministic` needs no entry: it runs a command, not a model.
+                               # `free` resolves like any lane but hard-refuses unless its spec
+                               # is listed in free_pools - the mark is this convention, not a probe.
+# cheap  = "openrouter/<model>"
+# strong = "sonnet"
+# free   = "openrouter/<model>:free"
+# free_pools = ["openrouter/<model>:free", "groq/<model>"]
+# record = true              # lane record: one scrubbed row per specialist attempt in
+                             # <state_dir>/agents/lane_records.jsonl (prompt, answer,
+                             # contract pass/fail) - false turns it off
+# record_max_chars = 20000    # cap per text field, applied after the scrub
+# harness = "claude"         # "claude" (default) or "devin" picks the CLI that runs the
+                             # specialist lanes; "devin" runs them through `devin -p`
+                             # under the read-only role config using the install's
+                             # [dispatch] cheap_model, then default_model, and needs
+                             # no lane entries
+# contract_retry = 0          # opt-in: re-ask a native free-lane answer that breaks its
+                             # output contract up to N times (0..3) with the error,
+                             # before the ladder steps up (plain pydantic check, no
+                             # extra package); docs/LANES.md
+# [agents.ladder]             # cheap first: lanes to try in order, stepping up only when
+                             # an answer breaks the output contract. No table = one rung
+                             # on the specialist's own lane. docs/LANES.md
+# default  = ["free", "cheap"]          # never applies to a strong specialist
+# verifier = ["free", "cheap", "strong"]
+
+# [free]                      # the native free-tier lane (packages/free; spec
+#                             # docs/superpowers/specs/2026-09-24-free-lane.md): direct
+#                             # OpenAI-compatible calls to the free pools, never through
+#                             # OpenClaw. Advisory only - `agentflow ask --lane free` today.
+#                             # Keys come from the env or [install] secrets_file
+#                             # (OPENROUTER_API_KEY, GROQ_API_KEY, GEMINI_API_KEY,
+#                             # AI_GATEWAY_API_KEY) - never
+#                             # from this file. NOTE: this is NOT [agents] free - that is a
+#                             # string model spec for a different subsystem; this is its own
+#                             # top-level table.
+# providers = ["openrouter", "gemini", "groq"]   # tried in this order; 429/quota,
+#                                              # a missing key or a spent [free.limits] cap
+#                                              # falls through to the next; every provider
+#                                              # failing answers (False, "every free provider
+#                                              # exhausted"), never an exception
+#
+# vercel - the Vercel AI Gateway (AI_GATEWAY_API_KEY): one key reaches many vendors
+# through the OpenAI-compatible API at https://ai-gateway.vercel.sh/v1, with slugs like
+# "openai/gpt-5-nano" or "anthropic/claude-haiku-4-5". Unlike the free quotas above it
+# spends real credit, so its gate is a dollar cap, not a per-day count - and it fails
+# closed: an unreadable balance refuses rather than spending blind. Add "vercel" to
+# providers to turn it on; advisory only until eval numbers exist, same as the lane.
+# vercel_max_spend_usd = 4.00    # hard credit guard: the gate refuses once the gateway's
+                               # reported total_used reaches this ($1 of the $5 credit
+                               # stays unused); the balance is re-read at most once per
+                               # 10 minutes, cached in <state_dir>/free/usage.jsonl
+#
+# [free.models]               # the slug each provider is asked with - either a flat
+#                             # string or a per-task-kind table (Smart Inventory §3.4:
+#                             # the router reads the kind's slug, else `default`, else
+#                             # the provider's inventory pick; a slug that vanishes from
+#                             # the live list falls back to the pick and `agentflow doctor`
+#                             # warns).
+# openrouter = "<slug ending :free>"           # from https://openrouter.ai/api/v1/models
+# gemini     = "<free-tier slug>"              # e.g. a gemini flash free-tier slug
+# groq       = "<slug>"
+# vercel     = "openai/gpt-5-nano"             # a <vendor>/<model> gateway slug
+#
+#   per-kind form:
+#   [free.models.openrouter]
+#   review    = "<big-context free slug>"
+#   summarize = "<slug>"
+#   classify  = "<slug>"
+#   default   = "<slug>"                       # everything else lands here
+#
+# picks_vendors = [...]                       # optional vendor allow-list the pick
+#                                             # scorer prefers (default: well-known labs)
+#
+# [free.limits]               # optional daily caps the lane's own budget gate checks BEFORE
+#                             # each call; absent = uncapped for that provider (fail-open).
+#                             # Counted against this lane's own store
+#                             # (<state_dir>/free/usage.jsonl), not Tobor's pools.
+#                             # Measured caps live in <state_dir>/free/limits.json -
+#                             # learned from OpenRouter /key, Groq headers and real 429s;
+#                             # a configured value here wins, a learned one applies at 99%.
+# openrouter_requests_per_day = 200
+# gemini_requests_per_day     = 250
+# groq_tokens_per_day         = 200000         # groq counts tokens, others count requests
+#
+# [free.routes]               # optional per-kind provider order (Free_Provider_Routing):
+#                             # client.ask tries this order for the kind instead of the
+#                             # [free] providers order. Entries naming a provider not in
+#                             # [free] providers drop; configured providers the route does
+#                             # not name stay as tail fallbacks. The built-in defaults are
+#                             # shown - uncomment a line only to change it; a kind with no
+#                             # route here keeps the [free] providers order.
+# review    = ["openrouter", "gemini", "groq"]   # long inputs: the 1M-context provider first
+# verify    = ["openrouter", "gemini", "groq"]
+# draft     = ["openrouter", "gemini", "groq"]
+# classify  = ["groq", "gemini", "openrouter"]   # short input: speed first
+# summarize = ["gemini", "openrouter", "groq"]
+# balance   = ["draft", "summarize"]             # advisory, low-risk kinds that spread to
+#                                                # the least-used provider (by today's
+#                                                # used/cap) instead of holding route order
+# soft_ceiling = 0.9          # non-balance kinds keep route order but demote a provider
+#                             # at or above this fraction of its daily cap behind the rest
+# quality_weight = 1.0        # measured per-(provider, kind) precision (the outcome
+#                             # ledger joined to the usage ledger) reorders providers
+#                             # after quota fill - promotion/demotion only, never a
+#                             # skip; 0 disables the term
+# quality_min_samples = 10    # resolved verdicts a (provider, kind) pair needs before
+#                             # precision may reorder it; below the floor the order is
+#                             # exactly today's
+#
+# fewshot = false             # Free_Lane_Fewshot_Retrieval: when true, a
+#                             # workload-tagged free-lane prompt leads with the five
+#                             # most similar past cases and their recorded outcomes,
+#                             # retrieved by the memory-search embedding - but only
+#                             # once the workload holds at least 20 labelled cases,
+#                             # and never a case from the same directive. The verdict
+#                             # row records `fewshot: k` (0 when off or under the
+#                             # floor); `agentflow free outcomes` splits precision
+#                             # on vs off, the evidence for turning this on.
+#
+# [free.ramp]                 # the per-workload promotion ramp (Free_Lane_Ramp):
+#                             # each of the five workloads starts at "advisory" and
+#                             # climbs advisory -> gated -> autonomous only on
+#                             # measured precision over
+#                             # <state_dir>/free/free_outcomes.jsonl - one stage
+#                             # step per evaluation, at most one move per
+#                             # cooldown_s. Stage state lives in
+#                             # <state_dir>/free/ramp.json; absent = all-advisory
+#                             # (fail closed).
+# window       = 30           # resolved rows scored per workload per evaluation
+# min_samples  = 10           # resolved rows before a stage may move at all
+# promote_at   = 0.85         # precision needed to climb one stage
+# demote_below = 0.60         # precision below this drops one stage
+# cooldown_s   = 86400        # minimum seconds between a workload's stage moves
+# mail_min_lines = 20         # mail-draft predicts only bodies at least this long
+#
+#   per-workload overrides and hard caps (a cap needs a config edit to lift -
+#   eval-digest and mail-draft stay manual-label workloads and cap at gated):
+#   [free.ramp.workloads.eval-digest]
+#   max_stage = "gated"
+#   [free.ramp.workloads.mail-draft]
+#   max_stage = "gated"
+#   [free.ramp.workloads.review-triage]
+#   min_samples = 20          # a workload may also tighten the global knobs
+#
+# Workloads: review-triage (reorders verify-lane claims at gated+, never skips),
+# blocked-classify (free_hint on unknown-death records at gated+, replaces the
+# paid fallback at autonomous), skeletal-draft (fix drafts for recurring death
+# signatures), eval-digest + mail-draft (manual-label; rate them with
+# `agentflow free outcome <workload> <id> correct|wrong|partial|discarded`).
+# `agentflow free ramp` shows the table; `agentflow free status` ends with it.
+
+[power]                        # optional; `agentflow power <mode>` and the chat verb "power" write state_dir/power.json
+default_for_minutes = 120      # a mode set without --for expires after this; 0 = never expires
+# setters = ["overseer"]        # agents that may set the mode - one rule for both doors,
+                               # the MCP `power` tool and `agentflow power` (power.may_set,
+                               # docs/POWER.md). Humans never need an entry: [approvers]
+                               # humans and the queue's HUMAN_ACTORS always may. The literal
+                               # "overseer" is a shorthand for this install's own overseer
+                               # delegate - the overseer-shaped names in
+                               # docs/identity/<install>.actors - so the name need not be
+                               # spelled out. A non-human setter's --reason is required and
+                               # should quote Robert's command (e.g. "Robert 15:02: max 8h").
+# remote_from = ["tower-b"]  # signer installs whose signed power-request mail this
+                               # install applies (power_remote.py). The message's `from`
+                               # still has to be an approver, a human queue actor, or a
+                               # name literally in `setters` above (the "overseer"
+                               # shorthand is local-only), and un-pausing remotely is
+                               # approver/human-only.
+# auto-gaming (agentflow_loop.games + levels.liveness): the pulse enters `gaming`
+# power mode while a game looks to be running and tightens [limits] instead of
+# flat-stopping dispatch - a small paced run still fits beside the game.
+game_processes          = []      # exact process names auto-detect treats as "a game is running"
+game_dirs               = ["C:/Program Files (x86)/Steam/steamapps/common",
+                           "C:/Program Files/Epic Games"]   # only checked when the dir exists
+game_gpu_pct            = 70       # nvidia-smi utilization.gpu % that counts as "a game is running"
+game_enter_s            = 60       # detection must hold this long before entering gaming mode
+game_exit_s             = 300      # clear must hold this long before auto-restoring normal
+# auto_gaming           = true     # opt-in: uncomment so the pulse enters gaming mode on its own;
+                                  # unset/false = detection never runs and the mode stays manual
+gaming_max_concurrent_agents = 2   # min()'d with [limits] max_concurrent_agents while gaming
+gaming_min_free_ram_gb        = 4.0 # max()'d with [limits] min_free_ram_gb while gaming
+gaming_max_cpu_pct            = 60  # tightens (or turns on, if [limits] max_cpu_pct is unset)
+gaming_agent_cpu_pct          = 25  # max()'d with [limits] agent_cpu_pct
+# `power max --for <dur>`: the timed boost. It RAISES [limits] instead of
+# tightening them - the configured max_concurrent_agents stops being the ceiling
+# and the measured RAM/CPU headroom decides how many agents run, bounded by the
+# hard floors in power.py (32 agents, 1.5 GB free-RAM floor, 95% sustained CPU).
+# A boost always expires: `power max` without --for refuses, and --for past
+# max_for_hours refuses. Auto-gaming still outranks it: a detected game replaces
+# a max record with gaming and clearing goes back to normal, never back to max.
+# max_concurrent_agents = 6    # optional pin: cap the smart-adjusted agent count lower
+                              #  than the hard bound of 32 (clamped into 1..32;
+                              #  a configured [limits] 0 stays 0 - max never opens it)
+# max_min_free_ram_gb   = 1.5  # the free-RAM floor under max (default: the configured
+                              #  [limits] min_free_ram_gb); never below the 1.5 hard floor
+# max_max_cpu_pct       = 90   # the sustained-CPU ceiling under max (default 90 when
+                              #  [limits] max_cpu_pct is unset); never above the 95 hard cap
+# max_for_hours         = 8    # the longest --for `power max` accepts; itself capped at 24
+# beat_minutes          = 5    # the overseer beat cadence overseer sessions pace their
+                              #  loops on (the Claude /loop and Devin /overseer-loop);
+                              #  `agentflow power` prints it as "overseer beat"
+# max_beat_minutes      = 3    # the beat cadence under max; both beat keys floor at 2
+# overseer mode (`agentflow power overseer`, manual only - no auto-detect probe):
+# Claude-only low-power overseer. This install runs zero local Devin dispatch
+# (Devin work goes to the peer install's devin-tower host-scoped assignee) and
+# paces Claude subagents by the same four live-headroom tightenings as gaming.
+overseer_max_concurrent_agents = 2   # min()'d with [limits] max_concurrent_agents while overseer
+overseer_min_free_ram_gb        = 4.0 # max()'d with [limits] min_free_ram_gb while overseer
+overseer_max_cpu_pct            = 60  # tightens (or turns on, if [limits] max_cpu_pct is unset)
+overseer_agent_cpu_pct          = 25  # max()'d with [limits] agent_cpu_pct
+# adaptive mode (`agentflow power adaptive`, manual entry): the recorded mode
+# stays adaptive while liveness slides its effective band over full/normal/low
+# from measured free RAM and CPU. Pressure must hold adaptive_enter_s before
+# tightening toward low; clear readings must hold adaptive_exit_s before
+# loosening toward full. Defaults shown here; unparsable keys fall back the
+# same way gaming_* does.
+# adaptive_enter_s             = 120
+# adaptive_exit_s              = 300
+# adaptive_max_gap_s           = 600  # a longer sampling gap restarts the hold clock
+# adaptive_floor_free_ram_gb   = 4.0  # below this -> low (default: [limits] min_free_ram_gb)
+# adaptive_room_free_ram_gb    = 8.0  # this much room, with calm CPU -> full
+# adaptive_pressure_cpu_pct    = 80   # at/above this -> low (default: [limits] max_cpu_pct)
+# adaptive_room_cpu_pct        = 50   # below this, with room RAM -> full
+# adaptive_max_concurrent_agents = 1  # low band: min()'d with [limits] max_concurrent_agents
+# adaptive_min_free_ram_gb     = 4.0  # low band: max()'d with [limits] min_free_ram_gb
+# adaptive_max_cpu_pct         = 50   # low band: tightens/turns on the CPU ceiling
+# adaptive_agent_cpu_pct       = 20   # low band: max()'d with [limits] agent_cpu_pct
+# Named profiles: additional power modes defined in config, not code
+# (power.known_modes merges them in beside the built-ins). Each
+# [power.profiles.<name>] table may set any of the mode overlay's eight fields -
+# levels, max_runs_per_day, claude_reserve, chat_allow and the four gaming_*
+# tightenings; an unset field leaves that behaviour alone. A name colliding
+# with a built-in is ignored - the built-in wins, and `agentflow doctor` warns.
+# `agentflow power <name>`, the chat verb, the MCP tool and a peer's
+# power-request all accept a profile name (the RECEIVING install needs the
+# profile in its own toml, or the request is refused like any unknown mode).
+[power.profiles.relocate]      # paused-adjacent for moving day: the pulse dims
+                               # to liveness+flow and no local Devin dispatch -
+                               # but no chat_allow, so chat stays fully routed
+                               # and a check-in from a phone still answers
+levels = ["liveness", "flow"]
+max_runs_per_day = 0
+claude_reserve = 0.0
+[power.profiles.overnight]     # full autonomy named for its purpose: every pulse
+                               # level, nothing else tightened or restricted
+levels = ["liveness", "flow", "attention", "full", "overseer", "controller",
+          "cloud", "pipelines", "report"]
+
+[orders]                        # the Overseer's orders (docs/superpowers/specs/
+                                # 2026-09-24-user-as-overseer-orders.md): one file per
+                                # order under docs/orders/, `agentflow order new|list|show`
+open_hours_default = 24         # an order still without child directives this many hours
+                                # after it opened is unplanned work the Foreman surfaces.
+                                # Reserved ahead of the code that reads it - `is_unplanned`'s
+                                # default - so later phases do not touch this file for one line
+
+# [wake]                        # the no-model overseer wake watcher (docs/overseer/README.md):
+                                # `agentflow wake watch` polls the hub inbox and peer /heads,
+                                # writes <state_dir>/wake.json; `wake check` lets a quiet beat
+                                # SKIP the model turn. Everything here is inert until enabled.
+# enabled             = false   # off by default: a disabled watcher never silences the loop
+# mail_interval_s     = 5       # hub poll cadence (no server-side wait on GET /inbox yet)
+# peer_interval_s     = 30      # each configured peer's GET /head cadence
+# fallback_interval_s = 180     # in timer mode a wake file every this often: the loop
+                                # degrades to today's polling, never goes deaf
+# max_backoff_s       = 120     # unreachable hub/peer backoff cap (5s, doubling)
+# force_every_min     = 30      # the safety floor: RUN at least this often even when quiet
+
+# [cloud_agents]               # on-demand cloud agents (docs/superpowers/specs/
+                               # 2026-10-10-cloud-agents-on-demand.md, D2): remote
+                               # sessions admitted through a fail-closed lane over
+                               # the quota and window meters. NOTHING here is read
+                               # until enabled = true, and with dry_run = true the
+                               # lane only prints the request it would send.
+# enabled               = false  # master switch
+# dry_run               = true   # print the session request; send nothing
+# kill_file             = "cloud-agents.off"   # <state_dir> file: `agentflow cloud off`
+                                             # writes it, `agentflow cloud on` removes
+                                             # it. New launches only - running
+                                             # sessions are never touched.
+# fallback_after_min    = 30     # a held cloud row may run local after this long;
+                               # 0 means never
+# poll_s                = 60     # session poll cadence (reserved for D1+)
+# timeout_min           = 90     # session timeout minutes (reserved for D1+)
+# roles                 = ["reviewer", "research"]
+                               # the global gate for every cloud answer, explicit
+                               # Execute-On included; builders must be listed here
+                               # to go cloud
+# max_acu_limit         = 5      # per-session ACU ceiling sent as max_acu_limit;
+                               # [cloud_agents.devin] max_acu_per_session
+                               # overrides it when > 0
+# [cloud_agents.devin]
+# max_concurrent        = 0      # live cloud-devin sessions allowed; suggested 1
+                               # for the pilot (single metering lane)
+# max_per_day           = 0      # sessions started per day; suggested 10
+# max_acu_per_session   = 0      # sent as max_acu_limit; suggested 2 for the
+                               # pilot (a docs/test review is small)
+# max_quota_pct         = 0      # refuse at/above this share of daily or weekly
+                               # quota; suggested 60
+# allow_overage         = false  # refuse while overage dollars are being consumed
+# api_key_file          = ""     # PATH to a 0600 NAME=value file holding DEVIN_API_KEY (a cog_
+                               # service-user key) and DEVIN_ORG_ID; unset = the [install]
+                               # secrets_file. Never the key itself.
+# [cloud_agents.pilot]           # the Tower pilot's gate
+                               # (Cloud_Agents_Tower_Pilot_Directive): once this
+                               # table is present, EVERY cloud-devin launch on
+                               # this install is a read-only review of the PR
+                               # the row names (`Review-PR: <n>` in its body).
+                               # A builder row never launches. All caps 0 =
+                               # refuse; allowed_repos empty = refuse all.
+# allowed_repos          = ["rfd62794/AgentFlow"]
+                               # acct/name or bare names; the approved pilot
+                               # list. EMPTY REFUSES EVERYTHING.
+# allowed_pr_classes     = ["docs", "tests"]
+                               # docs = *.md and docs/** only; tests = tests_*/**
+                               # and test_*.py only. Anything else - a mixed PR,
+                               # a deploy/publish/install/CI path, a secret-like
+                               # filename - classifies "other" and refuses.
+# max_acu_per_day        = 6     # ACUs across today's sessions (an unreported
+                               # session prices at max_acu_limit); suggested 6
+# max_acu_per_month      = 40    # same, calendar-month bound; suggested 40
+# max_prs_per_day        = 3     # sessions started per day; suggested 3
+# [cloud_agents.setup]           # per-repo setup commands a cloud-devin BUILD session may
+                               # run before testing. Without an entry the prompt says
+                               # "install nothing" (unchanged). Cloud-specific on purpose:
+                               # [verify.recipes.<Repo>].setup can copy files from C:\ paths
+                               # that must never reach a cloud prompt. A command naming a
+                               # Windows path is refused at load; the prompt secret scan
+                               # still runs. The prompt's `Base branch:` is the repo's own
+                               # default branch (origin/HEAD, else ls-remote, else main).
+# example-lab = ["cd agents && npm ci", "uv run --with pytest"]
+# [cloud_agents.claude]
+# max_concurrent        = 0      # suggested 2
+# max_per_day           = 0      # suggested 10
+# max_window_pct        = 0      # refuse at/above this share of the 5h or 7d
+                               # window; suggested 60
+# reserve_pct           = 25     # interactive headroom kept for Robert's own sessions
+# mode                  = ""     # "routine" | "managed" | "" - off until D3
+# routine_token_files   = {}     # {cloud-review = "path"} - token FILES, never tokens
+# max_usd_per_day       = 0      # managed mode only; 0 means refuse (D3's gate)
+
+# [steward]                   # the deterministic steward (Deterministic_Steward_Core_Directive,
+                             # `agentflow steward run`): one pass doing the D duties itself -
+                             # merge-when-green, conflict-free resync, judgment tickets,
+                             # overseer wake on tickets. ON by default since 2026-12-13
+                             # (Robert: "Don't leave lanes switched off"); the tick spawns a
+                             # pass detached every spawn_every_minutes. Absent section = on.
+# enabled           = true    # master switch; false = the pass writes only steward.json
+# tick_spawn        = true    # the tick starts `steward run --apply` on its interval
+# spawn_every_minutes = 15    # the tick's interval between steward passes
+# repos             = []      # workspace repo names the merge/resync sweeps may touch
+                             # (protected names are dropped); ABSENT = the harness's own
+                             # checkout when the workspace holds it; [] = neither sweep runs
+# budget_s          = 600     # wall-clock ceiling for one pass
+# merge_enabled     = true    # the safe_merge evaluation per repo - 1 merge per pass, a
+                             # review verdict and a verified head required, never a
+                             # protected repo, never on a dispatched run
+# merge_dry_run     = false   # true: logs 'steward would merge ...' and merges nothing
+# resync_enabled    = true    # CONFLICTING open PRs on a verified head get the base merged
+                             # in mechanically when the conflict set is empty-of-real-conflicts;
+                             # a real set emits a merge_conflict ticket instead
+# resync_dry_run    = false   # true: logs 'would resync', pushes nothing
+# tickets_enabled   = true    # judgment tickets emit + apply (steward-tickets.jsonl +
+                             # <state_dir>/steward-tickets/*.json)
+# stall_duty        = true    # stall_checks findings become devin-route tickets
+# queue_duties      = false   # opt-in: run queue_bookkeeping + auto_approve inside the pass
+                             # (installs whose pulse already drives the queue step leave
+                             # this off - nothing double-drives)
+# digest_duty       = false   # opt-in: fold beat_digest.digest into the pass report
+# mail_triage       = false   # opt-in: unread mail routed by mail_route; a needs-model
+                             # message becomes a devin ticket
+
+# [ledger_check]              # report-only cross-checks of the usage ledger (docs/USAGE_LEDGER.md
+                             # "Cross-checks"): doctor rows only, warn at worst, nothing changes.
+                             # Absent section or enabled = false = no row at all.
+# enabled               = false
+# ccusage_cli           = ""  # an installed ccusage (pin 20.1.3, MIT); empty = skipped. Never npx.
+# tolerance_pct         = 5   # a UTC day's token counts further off than this warn
+# days                  = 7   # whole UTC days compared (today left out)
+# timeout_s             = 120
+# otel_jsonl            = ""  # OTLP/HTTP JSON capture, one body per line; empty = skipped
+# context_tolerance_pct = 10  # free-model context vs LiteLLM's published window
+
+# [reboot]                      # Safe_Reboot_And_Recovery: `agentflow reboot plan` and
+                                # `agentflow recover --dry-run` always work by hand and
+                                # take no action. Missing section = every switch OFF.
+# report               = false  # phase 0: boot_overseer mails the boot report (plan + the
+                                # recover dry-run) once per boot; false = it calls neither
+# apply_lanes          = false  # phase 1 (not built yet): recover --apply
+# apply_reboot         = false  # phase 2 (not built yet): scheduled reboot with countdown
+# adapters             = false  # phase 3 (not built yet): systemd/launchd adapters
+# device_profile       = "auto" # auto | laptop | tower
+# max_reboots_per_day  = 1      # restart-storm bound: at or above this many boots = HOLD
+# max_reboots_per_week = 2
+# min_uptime_minutes   = 60     # a host up less than this is never rebooted again
+# max_uptime_days      = 7      # uptime past this is reported as a reason to reboot
+# pool_warn_gb         = 3.0    # kernel pool at or above this is reported (doctor's threshold)
+# quiet_hours          = ""     # reserved for phase 2
+# warn_seconds         = 300    # reserved for phase 2: shutdown /r /t countdown
+# min_gate_remaining   = 600    # reserved for phase 2
+# retries              = 3      # reserved for phase 1
+# reboot_requeues_max  = 3      # reserved for phase 1: the `rebooted` cause bound

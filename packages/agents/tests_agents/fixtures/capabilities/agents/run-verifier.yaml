@@ -1,0 +1,16 @@
+kind: agent
+name: run-verifier
+description: The verifier persona on the cheap lane, reading the queue snapshot.
+prompt: summarize-run
+model: cheap
+persona: verifier
+tools: [queue-snapshot]
+runs_on: [agentflow]
+needs:
+  - tool:queue-snapshot
+loop:
+  max_turns: 4
+  max_minutes: 10
+  budget: devin
+  stalled_minutes: 20
+  retries: 1

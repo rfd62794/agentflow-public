@@ -1,0 +1,32 @@
+agentflow-setup - dry run; nothing will be changed
+  name      : testinstall
+  workspace : C:\Github
+  repo      : https://github.com/rfd62794/AgentFlow.git
+  owner     : testowner
+
+[1/11] git
+  would: winget install --id Git.Git -e
+[2/11] gh
+  would: winget install --id GitHub.cli -e
+[3/11] uv
+  would: winget install --id astral-sh.uv -e
+[4/11] python 3.12
+  would: uv python install 3.12
+[5/11] clone repo
+  would: git clone https://github.com/rfd62794/AgentFlow.git C:\Github\AgentFlow
+[6/11] uv sync
+  would: uv sync  (in C:\Github\AgentFlow)
+[7/11] agentflow setup
+  would: uv run agentflow setup  (in C:\Github\AgentFlow)
+  would: stdin: "testinstall" "C:\Github" "testowner" then EOF (name, workspace, owner)
+[8/11] identity init + publish
+  would: uv run agentflow identity init  (in C:\Github\AgentFlow)
+  would: uv run agentflow identity publish  (in C:\Github\AgentFlow)
+[9/11] actors file
+  would: write C:\Github\AgentFlow\docs\identity\testinstall.actors (actor names for install "testinstall")
+[10/11] doctor --capabilities
+  would: uv run agentflow doctor --capabilities  (in C:\Github\AgentFlow)
+[11/11] remaining steps
+  would: print the remaining human steps checklist
+
+dry run complete - no changes were made

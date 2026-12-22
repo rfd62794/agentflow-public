@@ -1,0 +1,35 @@
+# per-install config: identities and settings for one machine
+agentflow.toml
+# its backup ring (config.backup: .bak newest, .bak.1-.bak.4 older)
+agentflow.toml.bak
+agentflow.toml.bak.*
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Devin run scratch (directives say: scratch goes here and is never deleted - rm is denied)
+.devin-scratch/
+agentflow.toml.bak-*
+
+# Test byproducts must never land in the checkout (Cloud_Verify_Routing P1):
+# CWD-relative state dirs some tests used to write.
+/state/
+/x/
+
+# Go setup tool build output (never commit a binary)
+tools/setup/agentflow-setup.exe
+tools/setup/agentflow-setup-*
+
+# Claude Code per-checkout state: worktrees, local settings and the per-install beat prompt.
+# .claude/skills/ stays tracked (the claude-loop skill lives there).
+.claude/worktrees/
+.claude/settings.local.json
+.claude/loop.md
+
+# test byproducts that were tracked by mistake (untracked in the cloud-verify-routing P1)
+/state/devin-usage.jsonl
+/x/gate-log.json
+
+# durable slow-test ledger (runner never commits, per Staged_Per_Unit_Test_Runner spec)
+docs/state/slow-tests.csv
